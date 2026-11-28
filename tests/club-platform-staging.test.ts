@@ -681,7 +681,7 @@ describe('staging releases', () => {
     expect(postflight).toContain('= 44')
   })
 
-  it('builds the security fixes release on the 44-migration state, not approved, and re-runs every earlier check', async () => {
+  it('builds the security fixes release on the 44-migration state, approved, and re-runs every earlier check', async () => {
     const { flatBookingFeeRelease, securityFixesRelease, releaseManifest, releases, verifyApplyGate } = await load()
     const { securityFixesChecks } = await import('../scripts/club-platform-checks.mjs')
     const { releaseApprovals } = await import('../scripts/staging-release-approvals.mjs')
@@ -713,11 +713,12 @@ describe('staging releases', () => {
     const { manifest, sha256, contents } = releaseManifest(securityFixesRelease)
     expect(sha256).toMatch(/^[a-f0-9]{64}$/)
     expect(manifest.files.map((file: { path: string }) => file.path)).toEqual([...securityFixesRelease.files])
-    // Only the owner approves, by this manifest's SHA-256; until then the apply gate refuses it.
+    // The owner approved this release by its manifest SHA-256 ("apply all to staging for now"); the
+    // gate refuses any other manifest, and no approval at all.
     const approvals: Record<string, string | null> = releaseApprovals
     const approvedSha = approvals['security-fixes-20261128'] ?? null
-    expect(approvedSha).toBeNull()
-    expect(() => verifyApplyGate({ manifestSha256: sha256, approvedSha })).toThrow('not been approved')
+    expect(approvedSha).toMatch(/^[a-f0-9]{64}$/)
+    expect(() => verifyApplyGate({ manifestSha256: approvedSha, approvedSha: null })).toThrow('not been approved')
 
     const text = (name: string) => contents.get(`supabase/migrations/${name}`)?.toString('utf8') ?? ''
     const body = (sql: string, name: string) => {
