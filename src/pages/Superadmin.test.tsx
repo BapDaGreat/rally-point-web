@@ -102,6 +102,7 @@ describe('SuperadminPage', () => {
     renderSection('clubs')
     await user.click(await screen.findByRole('button', { name: /Set up a club/ }))
     const dialog = screen.getByRole('dialog', { name: 'Set up a club' })
+    expect(within(dialog).getByLabelText('Booking fee (₱)')).toHaveValue(15)
     await user.type(within(dialog).getByLabelText('Club name'), 'Cebu Hub')
     expect(within(dialog).getByLabelText('Link name')).toHaveValue('cebu-hub')
     await user.click(within(dialog).getByRole('button', { name: 'Set up club' }))

@@ -131,12 +131,12 @@ select extensions.lives_ok(
   'a member holds Lagao Court A from 6 to 8 PM');
 reset role;
 select extensions.is(
-  (select b.status::text || ':' || b.hours::text || ':' || b.amount::text || ':'
+  (select b.status::text || ':' || b.hours::text || ':' || b.amount::text || ':' || b.service_fee::text || ':'
           || (b.hold_expires_at = now() + interval '15 minutes')::text || ':'
           || coalesce(b.payment_reference, 'none') || ':' || coalesce(b.payment_method::text, 'none')
    from public.bookings b where b.id = nullif(current_setting('test.h1', true), '')::uuid),
-  'pending_payment:2:800.00:true:none:none',
-  'the hold waits 15 minutes for payment, priced at the member rate');
+  'pending_payment:2:815.00:15.00:true:none:none',
+  'the hold waits 15 minutes for payment, priced at the member rate plus the 15-peso service fee');
 select extensions.is(
   (select a.source || ':' || a.status || ':'
           || (a.interval = tstzrange((current_setting('test.day1') || ' 18:00+08')::timestamptz,
@@ -155,8 +155,8 @@ select extensions.lives_ok(
   'a player with no membership holds the next hour');
 reset role;
 select extensions.is(
-  (select b.amount::text from public.bookings b where b.id = nullif(current_setting('test.h2', true), '')::uuid),
-  '500.00', 'a player pays the regular rate');
+  (select b.amount::text || ':' || b.service_fee::text from public.bookings b where b.id = nullif(current_setting('test.h2', true), '')::uuid),
+  '515.00:15.00', 'a player pays the regular rate plus the 15-peso service fee');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd1000000-0000-4000-8000-000000000009', true);
@@ -473,22 +473,23 @@ select extensions.is(
   'confirmed:1012345678901:reserved',
   'confirmed: booked, with the GCash reference, and its hours reserved');
 select extensions.is(
-  (select t.type::text || ':' || t.amount::text || ':' || t.club_id::text || ':' || t.venue_id::text || ':'
+  (select t.type::text || ':' || t.amount::text || ':' || coalesce(t.service_fee::text, 'null') || ':'
+          || t.club_id::text || ':' || t.venue_id::text || ':'
           || (t.member_id = b.member_id)::text || ':'
           || (t.created_by = 'd1000000-0000-4000-8000-000000000003')::text || ':'
           || t.verification_status || ':' || starts_with(t.description, 'Lagao Court A booking ')::text
    from public.transactions t
    join public.bookings b on b.id = nullif(current_setting('test.h1', true), '')::uuid
    where t.description like '%GCash ref 1012345678901'),
-  'booking:800.00:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac:true:true:unverified:true',
-  'confirming records one booking charge for the club, location and member, by the staff member');
+  'booking:815.00:15.00:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac:true:true:unverified:true',
+  'confirming records one booking charge with the snapshotted service fee for the club, location and member');
 select extensions.is(
   (select pc.club_id::text || ':' || pc.gross_amount::text || ':' || pc.commission_rate::text || ':'
           || pc.commission_amount::text
    from public.platform_commissions pc
    join public.transactions t on t.id = pc.transaction_id
    where t.description like '%GCash ref 1012345678901'),
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:800.00:5.00:40.00',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:815.00:5.00:55.75',
   'the booking charge gets its platform commission line');
 select extensions.ok(
   exists (select 1 from public.notifications n
@@ -599,7 +600,7 @@ select extensions.is(
    from public.platform_commissions pc
    join public.transactions t on t.id = pc.transaction_id
    where t.description like '%GCash ref SECOND1234'),
-  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:800.00:5.00:40.00',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:815.00:5.00:55.75',
   'the second club''s charge and commission are its own');
 set local role anon;
 select extensions.ok(

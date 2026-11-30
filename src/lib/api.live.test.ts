@@ -629,9 +629,11 @@ describe('api live club context', () => {
     await expect(api.provisionClub({ ...input, booking_fee: 12.345 })).rejects.toThrow('Enter the booking fee in pesos and centavos')
     await expect(api.provisionClub({ ...input, booking_fee: Number.NaN })).rejects.toThrow('The booking fee must be between 0 and 10,000 pesos')
     expect(live.calls.filter((call) => call.op === 'platform_provision_club')).toEqual([])
-    // No fee asked for, no second call.
-    await api.provisionClub({ ...input, booking_fee: 0 })
+    // Leaving the default fee (15) avoids a second call; setting 0 overrides it explicitly.
+    await api.provisionClub({ ...input, booking_fee: 15 })
     expect(live.calls.some((call) => call.op === 'platform_set_booking_fee')).toBe(false)
+    await api.provisionClub({ ...input, booking_fee: 0 })
+    expect(live.calls).toContainEqual({ table: 'rpc', op: 'platform_set_booking_fee', args: [{ p_club_id: 'club-new', p_fee: 0 }] })
   })
 
   it('sends platform changes to the audited platform functions', async () => {

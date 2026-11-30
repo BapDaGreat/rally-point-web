@@ -383,6 +383,23 @@ describe('send-booking-email: what the email says', () => {
     expect((await handle(post({ bookingId: BOOKING, clubId: CLUB }))).status).toBe(200)
     expect(sentEmail().body.from).toBe('Club desk <desk@brinely.info>')
   })
+
+  it('includes itemized service_fee from the database booking while ignoring any spoofed fee in the request', async () => {
+    server.rows[CLUB].bookings = [{ ...confirmed, amount: 915, service_fee: 15 }]
+    const { handle } = setUp()
+    const res = await handle(post({ bookingId: BOOKING, clubId: CLUB, serviceFee: 0 }))
+    expect(res.status).toBe(200)
+    const { body } = sentEmail()
+    expect(body.html).toContain('>Court booking fee</td>')
+    expect(body.html).toContain('Php 900.00')
+    expect(body.html).toContain('>Service fee</td>')
+    expect(body.html).toContain('Php 15.00')
+    expect(body.html).toContain('>Total paid</td>')
+    expect(body.html).toContain('Php 915.00')
+    expect(body.text).toContain('Court booking fee: Php 900.00')
+    expect(body.text).toContain('Service fee: Php 15.00')
+    expect(body.text).toContain('Total paid: Php 915.00')
+  })
 })
 
 describe('send-booking-email: when Resend fails', () => {

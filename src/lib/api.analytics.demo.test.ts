@@ -73,13 +73,13 @@ describe('demo analytics', () => {
     expect(again.bookings).toEqual(history.bookings)
 
     // Ledger lines follow the court-time charges; each booking carries its club's flat fee
-    // (20 pesos at Gensan, 25 at Davao) and an extension carries none.
+    // (15 pesos at Gensan, 25 at Davao) and an extension carries none.
     const courtTime = history.transactions.filter((tx) => ['booking', 'court_rental', 'extension'].includes(tx.type))
     expect(history.commissions).toHaveLength(courtTime.length)
     const typeOf = new Map(history.transactions.map((tx) => [tx.id, tx.type]))
     const feeOf = (clubId: string) => history.commissions.filter((line) => line.club_id === clubId && typeOf.get(line.transaction_id) !== 'extension')
     expect(feeOf(DEMO_CLUB_ID).length).toBeGreaterThan(0)
-    expect(feeOf(DEMO_CLUB_ID).every((line) => line.commission_amount === 20 && line.club_net_amount === line.gross_amount - 20)).toBe(true)
+    expect(feeOf(DEMO_CLUB_ID).every((line) => line.commission_amount === 15 && line.club_net_amount === line.gross_amount - 15)).toBe(true)
     expect(feeOf(DEMO_DAVAO_CLUB_ID).every((line) => line.commission_amount === 25)).toBe(true)
     expect(history.commissions.filter((line) => typeOf.get(line.transaction_id) === 'extension').every((line) => line.commission_amount === 0)).toBe(true)
 

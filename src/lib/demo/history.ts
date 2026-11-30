@@ -12,7 +12,7 @@ import type { Booking, Court, MembershipType, OwnerCallRequest, OwnerCallStatus,
 import { addDays, phDay, weekdayIndex } from '../analytics'
 import { DEMO_CLUB_ID, DEMO_DAVAO_CLUB_ID } from '../tenant'
 import { activeClubId } from './access'
-import { COMMISSION_TYPES, platformFee, round2 } from './commissions'
+import { COMMISSION_TYPES, DEFAULT_BOOKING_FEE, platformFee, round2 } from './commissions'
 import type { DemoCommission, DemoDB, DemoOwnerCallRequest } from './model'
 import { load } from './persistence'
 import { requirePlatform } from './platform'
@@ -48,7 +48,7 @@ const PLANS: Record<string, ClubPlan> = {
     tag: 'gs',
     days: HISTORY_DAYS,
     courtIds: ['court_1', 'court_2', 'court_3', 'court_4'],
-    bookingFee: 20,
+    bookingFee: 15,
     bookingsPerCourt: 2.6,
     walkInsPerDay: 2.2,
     walkInFee: 350,
@@ -388,7 +388,7 @@ export const analyticsOperations = {
   clubBookingFee(): number {
     const db = load()
     const clubId = activeClubId(db)
-    return db.clubAccounts.find((row) => row.club_id === clubId)?.booking_fee ?? 0
+    return db.clubAccounts.find((row) => row.club_id === clubId)?.booking_fee ?? DEFAULT_BOOKING_FEE
   },
   /**
    * Platform-wide commission lines in [from, to) and owner requests, for the superadmin

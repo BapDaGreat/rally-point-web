@@ -254,4 +254,24 @@ describe('checkout errors (live)', () => {
     await expect(reading).rejects.toBeInstanceOf(Error)
     await expect(reading).rejects.toThrow('permission denied for table bookings')
   })
+
+  it('reads club booking fee via get_public_club_booking_fee, normalizes service_fee, and falls back to 15 when unavailable', async () => {
+    live.rpc.mockImplementationOnce(async () => ({ data: '25.00', error: null }))
+    expect(await api.clubBookingFee('rally-point-davao')).toBe(25)
+    expect(live.rpc).toHaveBeenCalledWith('get_public_club_booking_fee', { p_slug: 'rally-point-davao' })
+
+    live.rpc.mockImplementationOnce(async () => ({ data: '0.00', error: null }))
+    expect(await api.clubBookingFee()).toBe(0)
+    expect(live.rpc).toHaveBeenLastCalledWith('get_public_club_booking_fee', { p_slug: null })
+
+    fail({ code: 'PGRST202', message: 'Could not find the function public.get_public_club_booking_fee' })
+    expect(await api.clubBookingFee('rally-point-gensan')).toBe(15)
+
+    live.tables.set('courts', live.court)
+    live.rpc.mockImplementationOnce(async () => ({ data: { ...live.booking, amount: '615.00', service_fee: '15.00' }, error: null }))
+    const held = await api.createBooking({
+      court_id: live.court.id, member_id: 'member-live', dateYmd: '2099-09-20', startHour: 14, hours: 1, user_id: 'user-live',
+    })
+    expect(held).toMatchObject({ amount: 615, service_fee: 15 })
+  })
 })

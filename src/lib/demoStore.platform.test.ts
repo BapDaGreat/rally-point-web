@@ -86,10 +86,10 @@ describe('demo platform access', () => {
     expect(davao.club_net_amount).toBeCloseTo(davao.gross_amount - davao.commission_amount, 2)
     expect(JSON.stringify(davao)).not.toMatch(/Rico|Ana Reyes|rico@email/)
     const gensan = clubs.find((club) => club.club_id === DEMO_CLUB_ID)!
-    expect(gensan).toMatchObject({ status: 'active', commission_rate: 0, booking_fee: 20, member_count: 40, admin_count: 1 })
+    expect(gensan).toMatchObject({ status: 'active', commission_rate: 0, booking_fee: 15, member_count: 40, admin_count: 1 })
     expect(gensan.entry_count).toBeGreaterThan(0)
     expect(gensan.commission_amount).toBeGreaterThan(0)
-    expect(gensan.commission_amount % 20).toBeCloseTo(0, 2)
+    expect(gensan.commission_amount % 15).toBeCloseTo(0, 2)
   })
 })
 
@@ -203,9 +203,9 @@ describe('demo commission ledger', () => {
       venue_id: DEMO_VENUE_ID,
       gross_amount: 500,
       commission_rate: 0,
-      booking_fee: 20,
-      commission_amount: 20,
-      club_net_amount: 480,
+      booking_fee: 15,
+      commission_amount: 15,
+      club_net_amount: 485,
       verification_status: 'unverified',
     })
     // An extension is court time, so it gets a line, but the booking already carried the fee.
@@ -218,7 +218,7 @@ describe('demo commission ledger', () => {
     demoStore.logout()
     demoStore.createRental({ court_id: 'court_4', hours: 1 })
     expect(lineFor('Court D — 1h rental')).toMatchObject({ gross_amount: 650, booking_fee: 35.5, commission_amount: 35.5, club_net_amount: 614.5 })
-    expect(lineFor('Court B — 1h rental')?.commission_amount).toBe(20)
+    expect(lineFor('Court B — 1h rental')?.commission_amount).toBe(15)
   })
 
   it('records the booking fee when an online booking is confirmed, never as settled money', () => {
@@ -230,9 +230,9 @@ describe('demo commission ledger', () => {
     expect(db.commissions.find((line) => line.transaction_id === db.transactions[0].id)).toMatchObject({
       club_id: DEMO_CLUB_ID,
       gross_amount: 1000,
-      booking_fee: 20,
-      commission_amount: 20,
-      club_net_amount: 980,
+      booking_fee: 15,
+      commission_amount: 15,
+      club_net_amount: 985,
       verification_status: 'unverified',
     })
     expect(JSON.stringify(db.commissions)).not.toContain('settled')
