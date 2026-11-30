@@ -47,7 +47,7 @@ export function platformFee(
 ) {
   const fee = serviceFeeOverride != null
     ? serviceFeeOverride
-    : BOOKING_FEE_TYPES.includes(type) ? account?.booking_fee ?? DEFAULT_BOOKING_FEE : 0
+    : BOOKING_FEE_TYPES.includes(type) ? account?.booking_fee ?? 0 : 0
   const rate = account?.commission_rate ?? DEFAULT_COMMISSION_RATE
   return { fee, rate, amount: Math.min(amount, round2(fee + round2((amount * rate) / 100))) }
 }

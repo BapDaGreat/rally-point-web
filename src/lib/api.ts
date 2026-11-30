@@ -731,7 +731,7 @@ export const api = {
     const clubId = requireActiveClubId()
     const rows = await readPages<Transaction>((first, last) => supabase!
       .from('transactions')
-      .select('id, club_id, venue_id, member_id, amount, type, description, verification_status, created_at')
+      .select('id, club_id, venue_id, member_id, amount, service_fee, type, description, verification_status, created_at')
       .eq('club_id', clubId)
       .gte('created_at', fromIso)
       .lt('created_at', toIso)
@@ -921,7 +921,12 @@ export const api = {
     const { data, error } = await q
     if (error) throw error
     const roster = await this.memberRoster().catch(() => [] as Member[])
-    return (data ?? []).map((r) => ({ ...r, member: roster.find((member) => member.id === r.member_id) })) as Transaction[]
+    return (data ?? []).map((r) => ({
+      ...r,
+      amount: Number(r.amount),
+      ...(r.service_fee != null ? { service_fee: Number(r.service_fee) } : {}),
+      member: roster.find((member) => member.id === r.member_id),
+    })) as Transaction[]
   },
 
   async notifications(userId: string): Promise<Notification[]> {

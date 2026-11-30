@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { localRangeISO, ymdLocal } from '../types'
 import { demoStore, type DemoDB } from './demoStore'
+import { platformFee } from './demo/commissions'
 import { getActiveClubId, setActiveClubId } from './clubContext'
 import { DEMO_CLUB_ID, DEMO_DAVAO_CLUB_ID, DEMO_DAVAO_VENUE_ID, DEMO_VENUE_ID } from './tenant'
 
@@ -90,6 +91,12 @@ describe('demo platform access', () => {
     expect(gensan.entry_count).toBeGreaterThan(0)
     expect(gensan.commission_amount).toBeGreaterThan(0)
     expect(gensan.commission_amount % 15).toBeCloseTo(0, 2)
+  })
+
+  it('charges zero platform fee when club account terms are missing, matching the SQL trigger', () => {
+    expect(platformFee('booking', 500, undefined)).toEqual({ fee: 0, rate: 0, amount: 0 })
+    expect(platformFee('booking', 515, { booking_fee: 15, commission_rate: 0 })).toEqual({ fee: 15, rate: 0, amount: 15 })
+    expect(platformFee('booking', 515, undefined, 15)).toEqual({ fee: 15, rate: 0, amount: 15 })
   })
 })
 

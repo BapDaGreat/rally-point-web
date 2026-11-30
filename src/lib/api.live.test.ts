@@ -48,6 +48,7 @@ const live = vi.hoisted(() => {
   const calls: Array<{ table: string; op: string; args: unknown[] }> = []
   let failNext: { table: string; error: Error; op?: string } | null = null
   let failRpc: { name: string; error: Error } | null = null
+  let customTransactions: unknown[] | null = null
 
   function responseFor(query: { table: string; op: string; filters: unknown[][] }, terminal: 'query' | 'single' | 'maybeSingle') {
     const { table, op } = query
@@ -67,7 +68,7 @@ const live = vi.hoisted(() => {
     if (table === 'courts') return { data: [court], error: null }
     if (table === 'court_sessions') return { data: [session], error: null }
     if (table === 'bookings') return { data: [{ ...booking, status: 'confirmed' }], error: null }
-    if (table === 'transactions') return { data: [transaction], error: null }
+    if (table === 'transactions') return { data: customTransactions ?? [transaction], error: null }
     if (table === 'notifications') return { data: [notification], error: null }
     if (table === 'checkins') return { data: [checkin], error: null }
     if (table === 'walkins') return { data: walkin, error: null }
@@ -171,9 +172,10 @@ const live = vi.hoisted(() => {
 
   return {
     from, rpc, calls, clubId, venueId, member, venue, court, session, booking, profile, transaction, notification, checkin, walkin, openPlay, signup,
-    reset: () => { calls.length = 0; failNext = null; failRpc = null; rpc.mockImplementation(defaultRpc) },
+    reset: () => { calls.length = 0; failNext = null; failRpc = null; customTransactions = null; rpc.mockImplementation(defaultRpc) },
     setFailure: (table: string, error: Error, op?: string) => { failNext = { table, error, op } },
     setRpcFailure: (name: string, error: Error) => { failRpc = { name, error } },
+    setTransactions: (rows: unknown[] | null) => { customTransactions = rows },
   }
 })
 
@@ -518,6 +520,17 @@ describe('api live tenant adapter', () => {
     expect(await api.publicDaySchedule('2099-09-20')).toHaveLength(1)
     expect(await api.processDueReminders()).toBe(0)
     expect((await api.checkInByQr('RP-LIVE')).member.id).toBe(live.member.id)
+  })
+
+  it('coerces string amount and service_fee on live transactions', async () => {
+    live.setTransactions([
+      { ...live.transaction, amount: '615.00', service_fee: '15.00' },
+    ])
+    const [tx] = await api.transactions('staff-live', 'staff')
+    expect(tx.amount).toBe(615)
+    expect(tx.service_fee).toBe(15)
+    expect(typeof tx.amount).toBe('number')
+    expect(typeof tx.service_fee).toBe('number')
   })
 
   it('surfaces every live read failure instead of returning partial operational data', async () => {

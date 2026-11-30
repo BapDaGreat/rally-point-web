@@ -89,8 +89,13 @@ select extensions.ok(
       'private.record_platform_commission()'
     ]) f
     join pg_proc p on p.oid = to_regprocedure(f)::oid
+  )
+  and exists (
+    select 1 from pg_proc p
+    where p.oid = to_regprocedure('private.record_platform_commission()')::oid
+      and p.prosrc like '%exception when others then%'
   ),
-  'checkout and commission trigger functions keep definer rights, empty search_path and postgres owner');
+  'checkout and commission trigger functions keep definer rights, empty search_path, postgres owner and fail-open handler');
 
 -- ---------------------------------------------------------------------------
 -- 5-9: Public booking fee lookup

@@ -386,13 +386,12 @@ begin
       v_commission, new.amount - v_commission, coalesce(new.verification_status, 'unverified')
     )
     on conflict (transaction_id) do nothing;
-  exception
-    when undefined_table or undefined_column then
-      null;
+  exception when others then
+    raise warning 'Platform commission not recorded for transaction %: %', new.id, sqlerrm;
   end;
-  return new;
+  return null;
 end;
 $$;
 
 alter function private.record_platform_commission() owner to postgres;
-revoke all on function private.record_platform_commission() from public, anon, authenticated, service_role;
+revoke all on function private.record_platform_commission() from public, anon, authenticated;
