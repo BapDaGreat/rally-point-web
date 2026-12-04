@@ -70,7 +70,10 @@ export const releaseApprovals = Object.freeze({
   // LF, so the repo bytes no longer hash to it. The staging evidence keeps the bytes that were applied,
   // and the nine migrations were LF and unchanged throughout.
   'security-fixes-20261128': 'b0af877f893a1dc18c3d173bd56c5b7ac2bdec9ead2395d0014d2af94ac32532',
-  // PR #55 booking fee breakdown: not approved yet. The apply refuses it until the owner approves
-  // its manifest SHA-256 after the capture, restore check and dry run.
-  'booking-fee-breakdown-20261204': null,
+  // PR #55 booking fee breakdown. Owner, 2026-12-04, after the capture
+  // (staging-backup-20261204-fee-breakdown-r1), restore check r2 and dry run r2 on a restored copy of
+  // staging passed (all checks, isolation 55/55 with two_club_isolation_service_fee.sql, local build
+  // matches 124ab7191d928ae90f8fa663f9c43465) and this manifest was shown, also confirming the PHP 15
+  // default fee for every club at 0: "yes apply, approve and right".
+  'booking-fee-breakdown-20261204': '37bfaf882d1e4359ccd7fb6c78af6521de3b75b7d31672f00c70c8787f796e4d',
 })

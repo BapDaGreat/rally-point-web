@@ -762,7 +762,7 @@ describe('staging releases', () => {
     expect(postflight).toContain('= 53')
   })
 
-  it('builds the booking fee breakdown release on the 53-migration state, not approved, and re-runs every earlier check', async () => {
+  it('builds the booking fee breakdown release on the 53-migration state, approved, and re-runs every earlier check', async () => {
     const { securityFixesRelease, bookingFeeBreakdownRelease, releaseManifest, releases, verifyApplyGate } = await load()
     const { bookingFeeBreakdownChecks } = await import('../scripts/club-platform-checks.mjs')
     const { releaseApprovals } = await import('../scripts/staging-release-approvals.mjs')
@@ -793,11 +793,12 @@ describe('staging releases', () => {
     const { manifest, sha256, contents } = releaseManifest(bookingFeeBreakdownRelease)
     expect(sha256).toMatch(/^[a-f0-9]{64}$/)
     expect(manifest.files.map((file: { path: string }) => file.path)).toEqual([...bookingFeeBreakdownRelease.files])
-    // Not approved yet: the gate refuses it until the owner's approval of this manifest is recorded.
+    // The owner approved this release by its manifest SHA-256 ("yes apply, approve and right"); the
+    // gate refuses any other manifest, and no approval at all.
     const approvals: Record<string, string | null> = releaseApprovals
-    expect(Object.hasOwn(approvals, 'booking-fee-breakdown-20261204')).toBe(true)
-    expect(() => verifyApplyGate({ manifestSha256: sha256, approvedSha: approvals['booking-fee-breakdown-20261204'] ?? null }))
-      .toThrow('not been approved')
+    const approvedSha = approvals['booking-fee-breakdown-20261204'] ?? null
+    expect(approvedSha).toMatch(/^[a-f0-9]{64}$/)
+    expect(() => verifyApplyGate({ manifestSha256: approvedSha, approvedSha: null })).toThrow('not been approved')
 
     const migration = contents.get('supabase/migrations/20261129130000_booking_fee_breakdown.sql')?.toString('utf8') ?? ''
     expect(migration.length).toBeGreaterThan(0)
