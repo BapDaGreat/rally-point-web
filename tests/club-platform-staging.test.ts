@@ -762,6 +762,77 @@ describe('staging releases', () => {
     expect(postflight).toContain('= 53')
   })
 
+  it('builds the booking fee breakdown release on the 53-migration state, approved, and re-runs every earlier check', async () => {
+    const { securityFixesRelease, bookingFeeBreakdownRelease, releaseManifest, releases, verifyApplyGate } = await load()
+    const { bookingFeeBreakdownChecks } = await import('../scripts/club-platform-checks.mjs')
+    const { releaseApprovals } = await import('../scripts/staging-release-approvals.mjs')
+    expect(bookingFeeBreakdownRelease.baseVersions).toEqual([...securityFixesRelease.baseVersions,
+      ...securityFixesRelease.migrations.map((name: string) => name.slice(0, 14))])
+    expect(bookingFeeBreakdownRelease.baseVersions).toHaveLength(53)
+    expect(bookingFeeBreakdownRelease.baseVersions.at(-1)).toBe('20261128100800')
+    expect(bookingFeeBreakdownRelease.migrations).toEqual(['20261129130000_booking_fee_breakdown.sql'])
+    expect(bookingFeeBreakdownRelease.stateCheck).toEqual({ file: 'security_fixes_postflight.sql', kind: 'securityFixes' })
+    expect(bookingFeeBreakdownRelease.postChecks.map((check: { kind: string, ignore: string[] }) => [check.kind, [...check.ignore]]).slice(0, 4)).toEqual([
+      ['bookingFeeBreakdown', []],
+      ['securityFixes', ['ledger_has_security_fixes']],
+      // The fee now defaults to 15, so the flat-fee column check (default 0) is replaced by this
+      // release's own booking_fee_defaults row.
+      ['flatBookingFee', ['ledger_has_flat_booking_fee', 'booking_fee_columns_checked']],
+      ['coachesCourtTypes', ['ledger_has_coaches_court_types']],
+    ])
+    expect(bookingFeeBreakdownRelease.postChecks.slice(3)).toEqual(securityFixesRelease.postChecks.slice(2))
+    // Desk rentals carry no fee any more, so the isolation copy charges bookings instead.
+    expect(bookingFeeBreakdownRelease.isolation).toEqual({ file: 'two_club_isolation_service_fee.sql', plan: 55 })
+    expect(bookingFeeBreakdownRelease.files).toContain('supabase/verification/two_club_isolation_service_fee.sql')
+    expect(bookingFeeBreakdownRelease.files).not.toContain('supabase/verification/two_club_isolation_confirmed.sql')
+    const earlier = Object.values(releases).filter(release => release !== bookingFeeBreakdownRelease)
+      .flatMap((release: { dirs: object, databases: object }) => [...Object.values(release.dirs), ...Object.values(release.databases)])
+    expect([...Object.values(bookingFeeBreakdownRelease.dirs), ...Object.values(bookingFeeBreakdownRelease.databases)]
+      .filter(name => earlier.includes(name))).toEqual([])
+
+    const { manifest, sha256, contents } = releaseManifest(bookingFeeBreakdownRelease)
+    expect(sha256).toMatch(/^[a-f0-9]{64}$/)
+    expect(manifest.files.map((file: { path: string }) => file.path)).toEqual([...bookingFeeBreakdownRelease.files])
+    // The owner approved this release by its manifest SHA-256 ("yes apply, approve and right"); the
+    // gate refuses any other manifest, and no approval at all.
+    const approvals: Record<string, string | null> = releaseApprovals
+    const approvedSha = approvals['booking-fee-breakdown-20261204'] ?? null
+    expect(approvedSha).toMatch(/^[a-f0-9]{64}$/)
+    expect(() => verifyApplyGate({ manifestSha256: approvedSha, approvedSha: null })).toThrow('not been approved')
+
+    const migration = contents.get('supabase/migrations/20261129130000_booking_fee_breakdown.sql')?.toString('utf8') ?? ''
+    expect(migration.length).toBeGreaterThan(0)
+    const body = (sql: string, name: string) => {
+      const start = sql.indexOf(`create or replace function ${name}(`)
+      return start < 0 ? '' : sql.slice(start, sql.indexOf('$$;', start) + 3)
+    }
+    // Bookings are written only inside hold_court_booking and the confirmation, as before; charges only
+    // by the confirmation. No paused function, policy or view changes, and nothing is granted to anon
+    // except the read-only fee lookup.
+    const paused = /\b(insert into|update|delete from)\s+public\.(bookings|court_sessions|open_plays|open_play_signups|court_allocations|courts)\b/i
+    const outside = migration.replace(body(migration, 'public.hold_court_booking'), '')
+      .replace(body(migration, 'public.staff_confirm_booking_payment'), '')
+    expect(outside).not.toMatch(paused)
+    expect(outside).not.toMatch(/\b(insert into|update|delete from)\s+public\.transactions\b/i)
+    expect(migration).not.toMatch(/\b(create|drop)\s+(table|policy|view|trigger)\b/i)
+    expect([...migration.matchAll(/^grant .*$/gim)].map(match => match[0])).toEqual([
+      'grant execute on function public.get_public_club_booking_fee(text) to anon, authenticated;',
+      'grant execute on function public.hold_court_booking(uuid, uuid, uuid, date, integer, integer) to authenticated;',
+      'grant execute on function public.staff_confirm_booking_payment(uuid) to authenticated;',
+    ])
+    for (const name of ['create_unpaid_desk_booking', 'create_desk_rental', 'add_member_to_session', 'extend_desk_session',
+      'end_desk_session', 'create_open_play_session', 'join_open_play_session', 'leave_open_play_session',
+      'cancel_booking_reservation']) expect(migration).not.toContain(`public.${name}(`)
+    // The hold keeps the security-review limits.
+    const hold = body(migration, 'public.hold_court_booking')
+    expect(hold).toContain('c_booking_window_days constant integer := 30;')
+    expect(hold).toContain('c_max_payments_waiting constant integer := 4;')
+    const postflight = contents.get('supabase/verification/booking_fee_breakdown_postflight.sql')?.toString('utf8') ?? ''
+    expect([...postflight.matchAll(/select \d+, '([a-z_]+)'/g)].map(match => match[1])).toEqual([...bookingFeeBreakdownChecks])
+    expect(postflight).toContain("version = '20261129130000'")
+    expect(postflight).toContain('= 54')
+  })
+
   it('wraps every check file of every release in the read-only runner without refusing it', async () => {
     const { readOnlyJson, releaseCheckFiles, releaseManifest, releases } = await load()
     // The runner wraps each check in one read-only transaction. A file it refuses (here: an apostrophe

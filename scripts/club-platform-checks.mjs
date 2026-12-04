@@ -150,6 +150,13 @@ export const securityFixesChecks = Object.freeze([
   'negative_walkin_charges', 'inquiries_inserted_answered', 'platform_accounts_with_club_roles', 'rows_over_new_limits',
 ])
 
+export const bookingFeeBreakdownChecks = Object.freeze([
+  'ledger_has_booking_fee_breakdown', 'reservation_writes_still_paused', 'service_fee_columns_checked',
+  'transactions_writes_closed', 'booking_fee_defaults', 'fee_lookup_public_read_only', 'changed_functions_keep_settings',
+  'checkout_adds_and_carries_fee', 'ledger_uses_quoted_fee', 'hold_security_checks_kept',
+  'service_fee_counts', 'holds_quoted_before_the_fee',
+])
+
 export const isolationCheckCount = 55
 
 const same = (actual, expected, message) => assert.ok(isDeepStrictEqual(actual, expected), message)
@@ -182,7 +189,8 @@ export function evaluateChecks(rows, kind, { ignore = [] } = {}) {
     rentACoach: rentACoachChecks,
     memberAccount: memberAccountChecks, dashboardAnalytics: dashboardAnalyticsChecks,
     leaderboardTournaments: leaderboardTournamentsChecks, tournamentFixes: tournamentFixesChecks,
-    coachesCourtTypes: coachesCourtTypesChecks, flatBookingFee: flatBookingFeeChecks, securityFixes: securityFixesChecks }
+    coachesCourtTypes: coachesCourtTypesChecks, flatBookingFee: flatBookingFeeChecks, securityFixes: securityFixesChecks,
+    bookingFeeBreakdown: bookingFeeBreakdownChecks }
   const expected = Object.hasOwn(kinds, kind) ? kinds[kind] : null
   assert.ok(expected, 'Unknown check kind')
   assert.ok(ignore.every(name => expected.includes(name)), `${kind}: unknown check in ignore list`)
