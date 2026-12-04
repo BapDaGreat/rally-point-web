@@ -803,11 +803,13 @@ export const bookingFeeBreakdownRelease = Object.freeze({
   isolation: securityFixesRelease.isolation,
   dirs: Object.freeze({
     capture: 'docs/release-private/staging-backup-20261204-fee-breakdown-r1',
-    restore: 'docs/release-private/staging-backup-restore-20261204-fee-breakdown-r1',
+    // r1 stopped before restoring: the local stack ran postgres 17.11 instead of the pinned
+    // 17.6.1.147 image. The capture stands.
+    restore: 'docs/release-private/staging-backup-restore-20261204-fee-breakdown-r2',
     dryRun: 'docs/release-private/booking-fee-breakdown-staging-dryrun-20261204-r1',
     apply: 'docs/release-private/booking-fee-breakdown-staging-apply-20261204-r1',
   }),
-  databases: Object.freeze({ restore: 'rally_staging_backup_20261204_fee_breakdown_r1_restore',
+  databases: Object.freeze({ restore: 'rally_staging_backup_20261204_fee_breakdown_r2_restore',
     dryRun: 'rally_staging_backup_20261204_fee_breakdown_r1_dryrun' }),
 })
 
