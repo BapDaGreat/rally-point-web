@@ -88,7 +88,7 @@ import type {
   PublicTournamentSummary,
   TournamentTeam,
 } from '../types'
-import { CLUB_CLOSE_HOUR, CLUB_OPEN_HOUR, fmtDateTime, fmtTime, isCourtType, localRangeISO, timeSlot, venueHours } from '../types'
+import { CLUB_CLOSE_HOUR, CLUB_OPEN_HOUR, DEFAULT_BOOKING_FEE, fmtDateTime, fmtTime, isCourtType, localRangeISO, timeSlot, venueHours } from '../types'
 import { CLUB_HEADER, getActiveClubId, notifyClubUnavailable, requireActiveClubId } from './clubContext'
 import { emitClubLiveUpdate } from './livePulse'
 import { MEMBER_PHOTO_BUCKET, PHOTO_BUCKET, memberPhotoUrl, photoUrl, shrinkPhoto, shrinkPhotoToDataUrl } from './photos'
@@ -571,7 +571,7 @@ export const api = {
       .eq('id', bookingId)
       .maybeSingle()
     if (error) throw checkoutError(error)
-    return data ? ({ ...data, court: data.court as Court } as Booking) : null
+    return data ? normalizeBooking({ ...data, court: data.court as Court } as Booking) : null
   },
 
   /** The active club's ways to pay at checkout: the same active methods its public club page shows. */
@@ -591,6 +591,18 @@ export const api = {
     }))
   },
 
+  /** Flat platform service fee per online court booking for an active club (defaults to DEFAULT_BOOKING_FEE). */
+  async clubBookingFee(slug?: string | null): Promise<number> {
+    const clean = slug?.trim() || null
+    if (isDemoMode) return demoStore.publicClubBookingFee(clean)
+    const { data, error } = await supabase!.rpc('get_public_club_booking_fee', { p_slug: clean })
+    if (error) {
+      if (isUnavailableFunction(error)) return DEFAULT_BOOKING_FEE
+      throw error
+    }
+    return data == null ? DEFAULT_BOOKING_FEE : Number(data)
+  },
+
   /** Staff and admins: payments players have sent that nobody has checked yet, oldest first. */
   async paymentsToConfirm(venueId?: string): Promise<Booking[]> {
     if (isDemoMode) return demoStore.paymentsToConfirm(venueId)
@@ -606,11 +618,11 @@ export const api = {
     const { data, error } = await query
     if (error) throw checkoutError(error, PAYMENT_CHECKS_UNAVAILABLE)
     const roster = await this.memberRoster().catch(() => [] as Member[])
-    return (data ?? []).map((b) => ({
+    return (data ?? []).map((b) => normalizeBooking({
       ...b,
       court: b.court as Court,
       member: roster.find((member) => member.id === b.member_id),
-    })) as Booking[]
+    } as Booking))
   },
 
   /** Staff and admins: the club found the player's GCash payment, so the hours are booked. */
@@ -651,7 +663,7 @@ export const api = {
       p_hours: opts.hours,
     })
     if (error) throw error
-    return data as Booking
+    return normalizeBooking(data as Booking)
   },
 
   async myBookings(memberId: string, venueId?: string): Promise<Booking[]> {
@@ -666,11 +678,11 @@ export const api = {
     const { data, error } = await query
     if (error) throw error
     const roster = await this.memberRoster().catch(() => [] as Member[])
-    return (data ?? []).map((b) => ({
+    return (data ?? []).map((b) => normalizeBooking({
       ...b,
       court: b.court as Court,
       member: roster.find((member) => member.id === b.member_id),
-    })) as Booking[]
+    } as Booking))
   },
 
   async listBookings(venueId?: string): Promise<Booking[]> {
@@ -685,11 +697,11 @@ export const api = {
     const { data, error } = await query
     if (error) throw error
     const roster = await this.memberRoster().catch(() => [] as Member[])
-    return (data ?? []).map((b) => ({
+    return (data ?? []).map((b) => normalizeBooking({
       ...b,
       court: b.court as Court,
       member: roster.find((member) => member.id === b.member_id),
-    })) as Booking[]
+    } as Booking))
   },
 
   /**
@@ -710,7 +722,7 @@ export const api = {
       .order('start_at', { ascending: false })
       .order('id', { ascending: false })
       .range(first, last))
-    return rows.reverse().map((b) => ({ ...b, hours: Number(b.hours), amount: Number(b.amount), court: b.court as Court }))
+    return rows.reverse().map((b) => normalizeBooking({ ...b, hours: Number(b.hours), court: b.court as Court }))
   },
 
   /** The active club's charges recorded in [from, to), oldest first. Capped like bookingsBetween. */
@@ -719,14 +731,18 @@ export const api = {
     const clubId = requireActiveClubId()
     const rows = await readPages<Transaction>((first, last) => supabase!
       .from('transactions')
-      .select('id, club_id, venue_id, member_id, amount, type, description, verification_status, created_at')
+      .select('id, club_id, venue_id, member_id, amount, service_fee, type, description, verification_status, created_at')
       .eq('club_id', clubId)
       .gte('created_at', fromIso)
       .lt('created_at', toIso)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(first, last))
-    return rows.reverse().map((tx) => ({ ...tx, amount: Number(tx.amount) }))
+    return rows.reverse().map((tx) => ({
+      ...tx,
+      amount: Number(tx.amount),
+      ...(tx.service_fee != null ? { service_fee: Number(tx.service_fee) } : {}),
+    }))
   },
 
   /**
@@ -905,7 +921,12 @@ export const api = {
     const { data, error } = await q
     if (error) throw error
     const roster = await this.memberRoster().catch(() => [] as Member[])
-    return (data ?? []).map((r) => ({ ...r, member: roster.find((member) => member.id === r.member_id) })) as Transaction[]
+    return (data ?? []).map((r) => ({
+      ...r,
+      amount: Number(r.amount),
+      ...(r.service_fee != null ? { service_fee: Number(r.service_fee) } : {}),
+      member: roster.find((member) => member.id === r.member_id),
+    })) as Transaction[]
   },
 
   async notifications(userId: string): Promise<Notification[]> {
@@ -2217,7 +2238,8 @@ export const api = {
       if (error) throw error
       const clubId = data as string
       // The club exists now, so a failed fee is reported, not retried as a new club.
-      if (input.booking_fee > 0) {
+      // Only override when it differs from the database default (DEFAULT_BOOKING_FEE = 15).
+      if (input.booking_fee !== DEFAULT_BOOKING_FEE) {
         const { error: feeError } = await supabase!.rpc('platform_set_booking_fee', { p_club_id: clubId, p_fee: input.booking_fee })
         if (feeError) return { club_id: clubId, fee_error: feeError.message || 'The booking fee was not saved.' }
       }
@@ -2935,11 +2957,20 @@ function databaseError(error: unknown): Error {
   return Object.assign(new Error(text || 'Something went wrong. Please try again.'), typeof code === 'string' ? { code } : {})
 }
 
+/** Turns Postgres numeric strings on a booking row into numbers. */
+function normalizeBooking(row: Booking): Booking {
+  return {
+    ...row,
+    amount: Number(row.amount),
+    ...(row.service_fee != null ? { service_fee: Number(row.service_fee) } : {}),
+  }
+}
+
 /** A function that returns one public.bookings row; PostgREST may send it inside a list. */
 function bookingRow(data: unknown): Booking {
   const row = (Array.isArray(data) ? data[0] : data) as Booking | null | undefined
   if (!row) throw new Error('Something went wrong. Please try again.')
-  return { ...row, amount: Number(row.amount) }
+  return normalizeBooking(row)
 }
 
 /** Postgres numerics can arrive as strings; the portal works with numbers. */

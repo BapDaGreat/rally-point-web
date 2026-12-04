@@ -1,12 +1,12 @@
 import type { Booking, BookingStatus, CourtDayAvailability, CourtSession, PaymentMethod } from '../../types'
 import {
-  BOOKING_HOLD_MINUTES, BOOKING_WINDOW_DAYS, CONFIRM_PAYMENT_MINUTES, MAX_PAYMENTS_WAITING, courtRateFor, fmtDateTime, localRangeISO,
-  timeSlot, venueHours, ymdLocal,
+  BOOKING_HOLD_MINUTES, BOOKING_WINDOW_DAYS, CONFIRM_PAYMENT_MINUTES, DEFAULT_BOOKING_FEE, MAX_PAYMENTS_WAITING,
+  courtRateFor, fmtDateTime, localRangeISO, timeSlot, venueHours, ymdLocal,
 } from '../../types'
 import { makePaymentRef } from '../payments'
 import { activeClubId, clubRoleFor } from './access'
 import { hydrateBooking, isSlotFree, todayISO, uid } from './common'
-import { recordTransaction } from './commissions'
+import { recordTransaction, round2 } from './commissions'
 import type { DemoDB } from './model'
 import { load, save } from './persistence'
 
@@ -93,6 +93,7 @@ function bookForGood(db: DemoDB, b: Booking, payment: { method: PaymentMethod; r
     venue_id: b.venue_id ?? null,
     member_id: b.member_id,
     amount: b.amount,
+    service_fee: b.service_fee ?? (b.hold_expires_at ? undefined : 0),
     type: 'booking',
     description: `${court?.name ?? 'Court'} booking · ${method.toUpperCase()} · ${ref}`,
     created_at: todayISO(),
@@ -204,7 +205,12 @@ export const bookingOperations = {
     }
 
     // Players with an active membership pay the court's member rate, when it has one.
-    const amount = courtRateFor(court, member) * opts.hours
+    // Online checkouts add the club's flat service fee on top of the court price and snapshot it.
+    const courtFee = courtRateFor(court, member) * opts.hours
+    const serviceFee = opts.checkoutHold
+      ? (db.clubAccounts.find((row) => row.club_id === court.club_id)?.booking_fee ?? DEFAULT_BOOKING_FEE)
+      : 0
+    const amount = round2(courtFee + serviceFee)
     const booking: Booking = {
       id: uid('bk'),
       club_id: court.club_id,
@@ -215,6 +221,7 @@ export const bookingOperations = {
       end_at,
       hours: opts.hours,
       amount,
+      service_fee: serviceFee,
       status: 'pending_payment',
       payment_method: null,
       payment_ref: null,

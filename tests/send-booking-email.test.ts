@@ -130,4 +130,33 @@ describe('booking confirmation email', () => {
     expect(index).toContain('env: (name) => Deno.env.get(name)')
     for (const source of [handler, index]) expect(source).not.toContain('resend.dev')
   })
+
+  it('shows itemized Court booking fee and Service fee rows when a service fee is present', () => {
+    const withFee: BookingEmailPayload = {
+      ...payload,
+      amount: 915,
+      serviceFee: 15,
+    }
+    const confirmed = buildBookingEmail(withFee)
+    expect(confirmed.html).toContain('>Court booking fee</td>')
+    expect(confirmed.html).toContain('Php 900.00')
+    expect(confirmed.html).toContain('>Service fee</td>')
+    expect(confirmed.html).toContain('Php 15.00')
+    expect(confirmed.html).toContain('>Total paid</td>')
+    expect(confirmed.html).toContain('Php 915.00')
+    expect(confirmed.text).toContain('Court booking fee: Php 900.00')
+    expect(confirmed.text).toContain('Service fee: Php 15.00')
+    expect(confirmed.text).toContain('Total paid: Php 915.00')
+
+    const submitted = buildBookingSubmittedEmail(withFee)
+    expect(submitted.html).toContain('>Court booking fee</td>')
+    expect(submitted.html).toContain('Php 900.00')
+    expect(submitted.html).toContain('>Service fee</td>')
+    expect(submitted.html).toContain('Php 15.00')
+    expect(submitted.html).toContain('>Amount sent</td>')
+    expect(submitted.html).toContain('Php 915.00')
+    expect(submitted.text).toContain('Court booking fee: Php 900.00')
+    expect(submitted.text).toContain('Service fee: Php 15.00')
+    expect(submitted.text).toContain('Amount sent: Php 915.00')
+  })
 })

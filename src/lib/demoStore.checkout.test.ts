@@ -329,4 +329,58 @@ describe('demo GCash checkout (mirrors the member_gcash_checkout functions)', ()
     expect((await api.rejectBookingPayment(other.id, ' Wrong amount ')).status).toBe('cancelled')
     expect(demoStore.notifications('user_member')[0].body).toContain('Wrong amount.')
   })
+
+  it('adds and snapshots the club flat service fee on top of court price at checkout', async () => {
+    expect(await api.clubBookingFee('rally-point-gensan')).toBe(15)
+    expect(await api.clubBookingFee('rally-point-davao')).toBe(25)
+
+    // 1-hour online checkout: 500 court + 15 service fee = 515.
+    const oneHour = hold(11)
+    expect(oneHour).toMatchObject({ amount: 515, service_fee: 15 })
+
+    // 2-hour online checkout: one flat 15 service fee (1000 + 15 = 1015).
+    const twoHours = demoStore.createBooking({
+      court_id: 'court_2', member_id: 'mem_001', dateYmd: dayAhead(), startHour: 13, hours: 2, user_id: 'user_member', checkoutHold: true,
+    })
+    expect(twoHours).toMatchObject({ amount: 1015, service_fee: 15 })
+    demoStore.submitBookingPayment({ booking_id: twoHours.id, reference: 'FEEBREAKDOWN1' })
+
+    // Mid-flight fee change does not alter a submitted booking's snapshotted fee or commission split.
+    demoStore.login('superadmin@brinely.info', 'superadmin123')
+    demoStore.setBookingFee(DEMO_CLUB_ID, 30)
+    expect(await api.clubBookingFee('rally-point-gensan')).toBe(30)
+
+    signIn(STAFF)
+    const confirmed = demoStore.staffConfirmBookingPayment(twoHours.id)
+    expect(confirmed).toMatchObject({ status: 'confirmed', amount: 1015, service_fee: 15 })
+    const db = demoStore.get()
+    expect(db.transactions[0]).toMatchObject({ amount: 1015, service_fee: 15 })
+    expect(db.commissions.find((line) => line.transaction_id === db.transactions[0].id)).toMatchObject({
+      gross_amount: 1015,
+      booking_fee: 15,
+      commission_amount: 15,
+      club_net_amount: 1000,
+    })
+
+    // Desk bookings do not add the online service fee.
+    const desk = demoStore.createBooking({ court_id: 'court_2', member_id: 'mem_001', dateYmd: dayAhead(), startHour: 16, hours: 1, user_id: 'user_staff' })
+    expect(desk.amount).toBe(500)
+    expect(desk.service_fee).toBe(0)
+    demoStore.confirmBookingPayment({ booking_id: desk.id, method: 'gcash', user_id: 'user_staff' })
+    const deskTx = demoStore.get().transactions[0]
+    expect(deskTx).toMatchObject({ amount: 500, service_fee: 0 })
+    expect(demoStore.get().commissions.find((line) => line.transaction_id === deskTx.id)).toMatchObject({
+      gross_amount: 500,
+      booking_fee: 0,
+      commission_amount: 0,
+      club_net_amount: 500,
+    })
+
+    // Zero service fee produces exact court price on online checkout.
+    demoStore.login('superadmin@brinely.info', 'superadmin123')
+    demoStore.setBookingFee(DEMO_CLUB_ID, 0)
+    signIn(MEMBER)
+    const freeFeeHold = hold(18)
+    expect(freeFeeHold).toMatchObject({ amount: 500, service_fee: 0 })
+  })
 })

@@ -66,6 +66,7 @@ const apiMock = vi.hoisted(() => ({
   myBookings: vi.fn(),
   createBooking: vi.fn(),
   releaseBookingHold: vi.fn(),
+  clubBookingFee: vi.fn(),
   checkoutPaymentMethods: vi.fn(),
   submitBookingPayment: vi.fn(),
   myBooking: vi.fn(),
@@ -144,7 +145,7 @@ const session: CourtSession = {
   id: 'session-1', court_id: court.id, member_id: member.id, start_at: '2026-09-20T12:00:00.000Z', end_at: '2026-09-20T13:00:00.000Z', status: 'playing', amount: 500, created_by: 'user_admin', court, member,
 }
 const booking: Booking = {
-  id: 'booking-1', court_id: court.id, member_id: member.id, start_at: '2026-09-21T12:00:00.000Z', end_at: '2026-09-21T13:00:00.000Z', hours: 1, amount: 500, status: 'confirmed', payment_method: 'gcash', payment_ref: 'GCASH-REF', created_at: '2026-09-20T00:00:00.000Z', court, member,
+  id: 'booking-1', court_id: court.id, member_id: member.id, start_at: '2026-09-21T12:00:00.000Z', end_at: '2026-09-21T13:00:00.000Z', hours: 1, amount: 515, service_fee: 15, status: 'confirmed', payment_method: 'gcash', payment_ref: 'GCASH-REF', created_at: '2026-09-20T00:00:00.000Z', court, member,
 }
 const venue: Venue = {
   id: 'venue-main',
@@ -267,6 +268,7 @@ function resetMocks() {
   apiMock.myBookings.mockResolvedValue([booking])
   apiMock.createBooking.mockResolvedValue({ ...booking, status: 'pending_payment', payment_ref: null })
   apiMock.releaseBookingHold.mockResolvedValue(undefined)
+  apiMock.clubBookingFee.mockResolvedValue(15)
   apiMock.checkoutPaymentMethods.mockResolvedValue([gcash])
   apiMock.submitBookingPayment.mockImplementation(async ({ reference }: { reference: string }) => sentBooking(reference))
   apiMock.myBooking.mockImplementation(async () => sentBooking())
@@ -432,12 +434,19 @@ describe('member booking and pass pages', () => {
       expect(await screen.findByText('Checkout')).toBeInTheDocument()
       expect(apiMock.createBooking).toHaveBeenCalledWith(expect.objectContaining({ user_id: memberUser.id }))
 
-      // The club's own QR code, account and number, with plain steps.
+      // The club's own QR code, account and number, with plain steps and itemized fees.
       expect(screen.getByRole('img', { name: 'GCash QR code to pay Rally Point Gensan' })).toHaveAttribute('src', gcash.qr_url)
       expect(screen.getByText('Rally Point Gensan', { selector: 'dd' })).toBeInTheDocument()
       expect(screen.getByText('0917 123 4567')).toBeInTheDocument()
+      expect(screen.getByText('Court booking fee (1 hour)')).toBeInTheDocument()
+      expect(screen.getByText('Php 500.00')).toBeInTheDocument()
+      expect(screen.getByText('Service fee')).toBeInTheDocument()
+      expect(screen.getByText('Php 15.00')).toBeInTheDocument()
+      expect(screen.getByText('Amount to pay')).toBeInTheDocument()
+      expect(screen.getByText('Php 515.00', { selector: 'dd' })).toHaveClass('text-ok')
+      expect(screen.queryByText(/Super Admin earns/i)).not.toBeInTheDocument()
       expect(screen.getByText(/Open GCash and scan the QR code, or send the money to the number shown/)).toBeInTheDocument()
-      expect(screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Pay exactly Php 500.00.')).toBeInTheDocument()
+      expect(screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Pay exactly Php 515.00.')).toBeInTheDocument()
       expect(screen.getByText('Time left to pay')).toBeInTheDocument()
       expect(screen.queryByText(/Demo checkout/)).not.toBeInTheDocument()
 
@@ -461,6 +470,9 @@ describe('member booking and pass pages', () => {
       apiMock.myBooking.mockResolvedValue({ ...booking, payment_ref: null, payment_reference: REFERENCE })
       await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
       expect(await screen.findByText('Booking confirmed')).toBeInTheDocument()
+      expect(screen.getByText('Total paid')).toBeInTheDocument()
+      expect(screen.getByText('Php 515.00', { selector: 'dd' })).toHaveClass('text-ok')
+      expect(screen.queryByText(/Super Admin earns/i)).not.toBeInTheDocument()
       expect(screen.getByText(/This hour now shows as Booked\.\s+No refunds\./)).toBeInTheDocument()
       expect(screen.getByText(REFERENCE)).toBeInTheDocument()
       expect(apiMock.releaseBookingHold).not.toHaveBeenCalled()
@@ -1165,6 +1177,8 @@ describe('schedule and booking desk pages', () => {
     const first = render(<MemoryRouter><BookingsDesk role="admin" /></MemoryRouter>)
     expect(await screen.findByText(/Court B/)).toBeInTheDocument()
     expect(screen.getByText('GCASH-REF')).toBeInTheDocument()
+    expect(screen.getByText('Php 515.00')).toBeInTheDocument()
+    expect(screen.getByText('Club receives Php 500.00 · Service fee Php 15.00')).toBeInTheDocument()
     first.unmount()
     apiMock.listBookings.mockRejectedValueOnce(new Error('Bookings unavailable'))
     const error = render(<MemoryRouter><BookingsDesk role="admin" /></MemoryRouter>)

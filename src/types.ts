@@ -106,7 +106,7 @@ export interface ClubAccount {
   status: ClubStatus
   /** Retired percentage fee, kept at 0 since the flat booking fee. */
   commission_rate: number
-  /** Platform fee in pesos for each court booking (online booking or desk rental). */
+  /** Platform service fee in pesos for each online court booking (desk rentals carry PHP 0). */
   booking_fee: number
   city: string | null
   address: string | null
@@ -124,7 +124,7 @@ export interface PlatformClub {
   status: ClubStatus
   /** Retired percentage fee, kept at 0 since the flat booking fee. */
   commission_rate: number
-  /** Platform fee in pesos for each court booking (online booking or desk rental). */
+  /** Platform service fee in pesos for each online court booking (desk rentals carry PHP 0). */
   booking_fee: number
   city: string | null
   address: string | null
@@ -749,6 +749,8 @@ export interface Booking {
   end_at: string
   hours: number
   amount: number
+  /** Flat platform service fee in pesos added to the court price at checkout (0 or omitted on desk and earlier bookings). */
+  service_fee?: number | null
   status: BookingStatus
   payment_method?: PaymentMethod | null
   payment_ref?: string | null
@@ -764,6 +766,43 @@ export interface Booking {
   confirm_by?: string | null
   court?: Court
   member?: Member
+}
+
+/** Default flat platform service fee in pesos per online court booking (overrideable per club by the superadmin). */
+export const DEFAULT_BOOKING_FEE = 15
+
+/** Itemized court charge and platform service fee shown at checkout and on booking records. */
+export interface BookingFeeBreakdown {
+  courtFee: number
+  serviceFee: number
+  total: number
+}
+
+function roundCents(value: number) {
+  return Math.round((value + Number.EPSILON * Math.sign(value)) * 100) / 100
+}
+
+/** Computes an itemized booking total with the club's flat service fee added on top of the court price. */
+export function quoteBookingFees(courtFee: number, serviceFee = DEFAULT_BOOKING_FEE): BookingFeeBreakdown {
+  const safeCourt = Number.isFinite(courtFee) && courtFee > 0 ? roundCents(courtFee) : 0
+  const safeService = Number.isFinite(serviceFee) && serviceFee > 0 ? roundCents(serviceFee) : 0
+  return {
+    courtFee: safeCourt,
+    serviceFee: safeService,
+    total: roundCents(safeCourt + safeService),
+  }
+}
+
+/** Extracts the club share and platform service fee from a held, pending, or confirmed booking. */
+export function bookingFeeBreakdown(booking: Pick<Booking, 'amount' | 'service_fee'>): BookingFeeBreakdown {
+  const total = Number.isFinite(booking.amount) && booking.amount > 0 ? roundCents(booking.amount) : 0
+  const rawFee = booking.service_fee ?? 0
+  const serviceFee = Number.isFinite(rawFee) && rawFee > 0 ? Math.min(total, roundCents(rawFee)) : 0
+  return {
+    courtFee: roundCents(total - serviceFee),
+    serviceFee,
+    total,
+  }
 }
 
 /** Minutes a player has to pay before the hours they picked are released. */
@@ -860,6 +899,8 @@ export interface Transaction {
   verification_status?: 'unverified' | 'verified'
   member_id?: string | null
   amount: number
+  /** Snapshotted flat service fee included in `amount` when recorded from an online booking hold. */
+  service_fee?: number | null
   type: TxType
   description: string
   created_at: string

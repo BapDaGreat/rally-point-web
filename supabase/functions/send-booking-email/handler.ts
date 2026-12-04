@@ -21,7 +21,7 @@ const SEND_FAILED = 'The email could not be sent. Please try again later.'
 
 // The columns the email needs. The court comes the way the app reads it (api.myBooking).
 const BOOKING_COLUMNS = [
-  'id', 'club_id', 'venue_id', 'member_id', 'start_at', 'end_at', 'hours', 'amount', 'status',
+  'id', 'club_id', 'venue_id', 'member_id', 'start_at', 'end_at', 'hours', 'amount', 'service_fee', 'status',
   'payment_ref', 'payment_reference', 'payment_submitted_at',
   'court:courts!bookings_court_id_fkey(name)',
 ].join(', ')
@@ -81,6 +81,7 @@ interface BookingFacts {
   endAt: string
   hours: number
   amount: number
+  serviceFee: number | null
   paymentRef: string | null
 }
 
@@ -139,6 +140,7 @@ export function createBookingEmailHandler(deps: BookingEmailDeps): (req: Request
       endAt: facts.endAt,
       hours: facts.hours,
       amount: facts.amount,
+      serviceFee: facts.serviceFee,
       paymentRef: facts.paymentRef,
       recipientEmail: recipient,
     })
@@ -239,7 +241,19 @@ async function readOwnBooking(db: DbClient, request: BookingEmailRequest, userId
   const endAt = textField(booking, 'end_at')
   const hours = Number(booking.hours)
   const amount = Number(booking.amount)
-  if (!status || !startAt || !endAt || !Number.isFinite(hours) || !Number.isFinite(amount)) {
+  const rawServiceFee = booking.service_fee
+  const serviceFee =
+    rawServiceFee === null || rawServiceFee === undefined || (typeof rawServiceFee === 'string' && rawServiceFee.trim() === '')
+      ? null
+      : Number(rawServiceFee)
+  if (
+    !status
+    || !startAt
+    || !endAt
+    || !Number.isFinite(hours)
+    || !Number.isFinite(amount)
+    || (serviceFee !== null && (!Number.isFinite(serviceFee) || serviceFee < 0 || serviceFee > amount))
+  ) {
     throw new Error('The booking row is missing fields the email needs')
   }
 
@@ -268,6 +282,7 @@ async function readOwnBooking(db: DbClient, request: BookingEmailRequest, userId
     endAt,
     hours,
     amount,
+    serviceFee,
     paymentRef: textField(booking, 'payment_ref') ?? textField(booking, 'payment_reference'),
   }
 }
