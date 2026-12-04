@@ -781,8 +781,10 @@ describe('staging releases', () => {
       ['coachesCourtTypes', ['ledger_has_coaches_court_types']],
     ])
     expect(bookingFeeBreakdownRelease.postChecks.slice(3)).toEqual(securityFixesRelease.postChecks.slice(2))
-    expect(bookingFeeBreakdownRelease.isolation).toEqual({ file: 'two_club_isolation_confirmed.sql', plan: 55 })
-    expect(bookingFeeBreakdownRelease.files).toContain('supabase/verification/two_club_isolation_confirmed.sql')
+    // Desk rentals carry no fee any more, so the isolation copy charges bookings instead.
+    expect(bookingFeeBreakdownRelease.isolation).toEqual({ file: 'two_club_isolation_service_fee.sql', plan: 55 })
+    expect(bookingFeeBreakdownRelease.files).toContain('supabase/verification/two_club_isolation_service_fee.sql')
+    expect(bookingFeeBreakdownRelease.files).not.toContain('supabase/verification/two_club_isolation_confirmed.sql')
     const earlier = Object.values(releases).filter(release => release !== bookingFeeBreakdownRelease)
       .flatMap((release: { dirs: object, databases: object }) => [...Object.values(release.dirs), ...Object.values(release.databases)])
     expect([...Object.values(bookingFeeBreakdownRelease.dirs), ...Object.values(bookingFeeBreakdownRelease.databases)]

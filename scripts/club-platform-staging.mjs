@@ -787,7 +787,9 @@ export const bookingFeeBreakdownRelease = Object.freeze({
   // The SQL that runs and the code that runs it. Approval pins all of these bytes.
   files: Object.freeze(['supabase/migrations/20261129130000_booking_fee_breakdown.sql',
     'supabase/verification/booking_fee_breakdown_postflight.sql',
-    ...securityFixesRelease.files.filter(path => path.startsWith('supabase/verification/') || path.startsWith('scripts/'))]),
+    'supabase/verification/two_club_isolation_service_fee.sql',
+    ...securityFixesRelease.files.filter(path => (path.startsWith('supabase/verification/') || path.startsWith('scripts/'))
+      && path !== 'supabase/verification/two_club_isolation_confirmed.sql')]),
   stateCheck: Object.freeze({ file: 'security_fixes_postflight.sql', kind: 'securityFixes' }),
   postChecks: Object.freeze([
     Object.freeze({ file: 'booking_fee_breakdown_postflight.sql', kind: 'bookingFeeBreakdown', ignore: Object.freeze([]) }),
@@ -800,17 +802,21 @@ export const bookingFeeBreakdownRelease = Object.freeze({
       ignore: Object.freeze(['ledger_has_flat_booking_fee', 'booking_fee_columns_checked']) }),
     ...securityFixesRelease.postChecks.slice(2),
   ]),
-  isolation: securityFixesRelease.isolation,
+  // Desk rentals no longer carry the platform fee, so this release (and later ones) use the copy
+  // whose fixture charges are bookings; the earlier copies stay frozen for the releases that pinned them.
+  isolation: Object.freeze({ file: 'two_club_isolation_service_fee.sql', plan: 55 }),
   dirs: Object.freeze({
     capture: 'docs/release-private/staging-backup-20261204-fee-breakdown-r1',
     // r1 stopped before restoring: the local stack ran postgres 17.11 instead of the pinned
     // 17.6.1.147 image. The capture stands.
     restore: 'docs/release-private/staging-backup-restore-20261204-fee-breakdown-r2',
-    dryRun: 'docs/release-private/booking-fee-breakdown-staging-dryrun-20261204-r1',
+    // r1 stopped at isolation check 55: two_club_isolation_confirmed.sql charges a desk rental, which
+    // no longer carries the fee. Migration and every postflight had passed. Capture and restore stand.
+    dryRun: 'docs/release-private/booking-fee-breakdown-staging-dryrun-20261204-r2',
     apply: 'docs/release-private/booking-fee-breakdown-staging-apply-20261204-r1',
   }),
   databases: Object.freeze({ restore: 'rally_staging_backup_20261204_fee_breakdown_r2_restore',
-    dryRun: 'rally_staging_backup_20261204_fee_breakdown_r1_dryrun' }),
+    dryRun: 'rally_staging_backup_20261204_fee_breakdown_r2_dryrun' }),
 })
 
 export const releases = Object.freeze({ [advisorFixesRelease.id]: advisorFixesRelease,
