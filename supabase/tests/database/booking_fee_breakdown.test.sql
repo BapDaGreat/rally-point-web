@@ -2,7 +2,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions, pg_catalog;
-select extensions.plan(25);
+select extensions.plan(29);
 
 -- Fixture:
 --   user 71: platform superadmin
@@ -116,7 +116,7 @@ select extensions.is(public.get_public_club_booking_fee(null), null::numeric,
 select set_config('request.headers', '', true);
 
 -- ---------------------------------------------------------------------------
--- 10-17: Additive 15-peso fee on online holds & snapshot preserved when fee changes
+-- 10-22: Additive 15-peso fee on online holds, snapshot preserved & superadmin visibility
 -- ---------------------------------------------------------------------------
 select set_config('test.day1', ((now() at time zone 'Asia/Manila')::date + 2)::text, true);
 select set_config('test.day2', ((now() at time zone 'Asia/Manila')::date + 3)::text, true);
@@ -180,8 +180,30 @@ select extensions.is(
   '1015.00:15.00:15.00:1000.00',
   'commission ledger gives the club its full 1000.00 court price and credits the platform 15.00');
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'b9000000-0000-4000-8000-000000000071', true);
+select extensions.is(
+  (select l.gross_amount::text || ':' || l.commission_amount::text || ':' || l.club_net_amount::text
+   from public.platform_commission_ledger('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 20) l
+   where l.description like '%GCash ref FEEBD123456'),
+  '1015.00:15.00:1000.00',
+  'superadmin ledger shows the confirmed online booking with 15.00 platform fee and 1000.00 club payout');
+select extensions.ok(
+  exists (
+    select 1 from public.platform_list_clubs() c
+    where c.club_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+      and c.gross_amount >= 1015.00
+      and c.commission_amount >= 15.00
+  ),
+  'superadmin club list totals include the confirmed booking revenue and fee');
+select extensions.ok(
+  coalesce((public.platform_analytics(30) -> 'current' ->> 'commission')::numeric, 0) >= 15.00
+  and coalesce((public.platform_analytics(30) -> 'current' ->> 'gross')::numeric, 0) >= 1015.00,
+  'superadmin platform analytics include the confirmed booking commission revenue');
+reset role;
+
 -- ---------------------------------------------------------------------------
--- 18-23: Zero fee and custom fee with member rate
+-- 23-26: Zero fee and custom fee with member rate
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b9000000-0000-4000-8000-000000000071', true);
@@ -216,7 +238,7 @@ select extensions.is(
   'member pays 2 * 400 + 25 = 825.00');
 
 -- ---------------------------------------------------------------------------
--- 24-25: Desk bookings stay untouched with service_fee = 0
+-- 27-29: Desk bookings and walk-in rentals stay at 0.00 platform fee
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claim.sub', 'b9000000-0000-4000-8000-000000000074', true);
 select extensions.lives_ok(
@@ -233,6 +255,16 @@ select extensions.is(
    where id = nullif(current_setting('test.desk_fb', true), '')::uuid),
   '500.00:0.00',
   'desk booking keeps service_fee = 0.00 and charges court rate only');
+
+insert into public.transactions (id, club_id, venue_id, amount, type, description) values
+  ('b9200000-0000-4000-8000-000000000001', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac', 500, 'court_rental', 'Desk walk-in court rental');
+select extensions.is(
+  (select pc.gross_amount::text || ':' || pc.booking_fee::text || ':' || pc.commission_amount::text || ':' || pc.club_net_amount::text
+   from public.platform_commissions pc
+   where pc.transaction_id = 'b9200000-0000-4000-8000-000000000001'),
+  '500.00:0.00:0.00:500.00',
+  'desk walk-in rental charges 0.00 platform fee even when club online booking_fee is set');
 
 select * from extensions.finish();
 rollback;

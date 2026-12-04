@@ -46,7 +46,7 @@ set booking_fee = 15,
 where booking_fee = 0;
 
 comment on column public.club_accounts.booking_fee is
-  'Platform service fee in pesos for each court booking (defaults to PHP 15.00, added on top for online checkouts). Set by the superadmin.';
+  'Platform service fee in pesos for each online court booking (defaults to PHP 15.00, added on top at online checkout; desk walk-in rentals carry PHP 0). Set by the superadmin.';
 
 -- ---------------------------------------------------------------------------
 -- Fee snapshots on bookings and transactions (reservation-write pause kept)
@@ -375,7 +375,7 @@ begin
     select a.commission_rate, a.booking_fee into v_rate, v_fee
     from public.club_accounts a where a.club_id = new.club_id;
     v_rate := coalesce(v_rate, 0);
-    v_fee := coalesce(new.service_fee, case when new.type in ('booking', 'court_rental') then coalesce(v_fee, 0) else 0 end);
+    v_fee := coalesce(new.service_fee, case when new.type = 'booking' then coalesce(v_fee, 0) else 0 end);
     v_commission := least(new.amount, v_fee + round(new.amount * v_rate / 100, 2));
     insert into public.platform_commissions (
       club_id, venue_id, transaction_id, gross_amount, commission_rate, booking_fee,

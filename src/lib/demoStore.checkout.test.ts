@@ -365,7 +365,16 @@ describe('demo GCash checkout (mirrors the member_gcash_checkout functions)', ()
     // Desk bookings do not add the online service fee.
     const desk = demoStore.createBooking({ court_id: 'court_2', member_id: 'mem_001', dateYmd: dayAhead(), startHour: 16, hours: 1, user_id: 'user_staff' })
     expect(desk.amount).toBe(500)
-    expect(desk.service_fee).toBeUndefined()
+    expect(desk.service_fee).toBe(0)
+    demoStore.confirmBookingPayment({ booking_id: desk.id, method: 'gcash', user_id: 'user_staff' })
+    const deskTx = demoStore.get().transactions[0]
+    expect(deskTx).toMatchObject({ amount: 500, service_fee: 0 })
+    expect(demoStore.get().commissions.find((line) => line.transaction_id === deskTx.id)).toMatchObject({
+      gross_amount: 500,
+      booking_fee: 0,
+      commission_amount: 0,
+      club_net_amount: 500,
+    })
 
     // Zero service fee produces exact court price on online checkout.
     demoStore.login('superadmin@brinely.info', 'superadmin123')

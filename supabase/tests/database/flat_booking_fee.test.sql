@@ -97,7 +97,7 @@ select extensions.is(
      and actor_id = 'c1000000-0000-4000-8000-000000000081'),
   '{"to": 30, "from": 15.00}', 'setting the fee wrote one audit row naming the superadmin');
 
--- Each booking and desk rental pays the flat fee; extensions and other charges do not.
+-- Each online booking pays the flat fee; desk rentals, extensions and other charges do not.
 insert into public.transactions (id, club_id, venue_id, amount, type, description) values
   ('f6000000-0000-4000-8000-000000000002', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', 1500, 'booking', 'Fee test, 3-hour booking'),
   ('f6000000-0000-4000-8000-000000000003', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', 500, 'court_rental', 'Fee test, desk rental'),
@@ -112,7 +112,7 @@ select extensions.is(
 select extensions.is(
   (select booking_fee::text || ':' || commission_amount::text || ':' || club_net_amount::text
    from public.platform_commissions where transaction_id = 'f6000000-0000-4000-8000-000000000003'),
-  '30.00:30.00:470.00', 'a desk rental pays the flat fee');
+  '0.00:0.00:500.00', 'a desk rental is recorded as court time but pays no flat booking fee');
 select extensions.is(
   (select booking_fee::text || ':' || commission_amount::text || ':' || club_net_amount::text
    from public.platform_commissions where transaction_id = 'f6000000-0000-4000-8000-000000000004'),
@@ -155,7 +155,7 @@ select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000082
 select extensions.is(
   (select sum(commission_amount)::text from public.platform_commissions
    where transaction_id::text like 'f6000000-%'),
-  '140.50', 'the club admin reads their own club''s fee lines');
+  '110.50', 'the club admin reads their own club''s fee lines');
 select extensions.throws_ok(
   $$select * from public.platform_list_clubs()$$,
   '42501', 'Platform access required', 'a club admin cannot read the platform club list');

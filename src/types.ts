@@ -106,7 +106,7 @@ export interface ClubAccount {
   status: ClubStatus
   /** Retired percentage fee, kept at 0 since the flat booking fee. */
   commission_rate: number
-  /** Platform fee in pesos for each court booking (online booking or desk rental). */
+  /** Platform service fee in pesos for each online court booking (desk rentals carry PHP 0). */
   booking_fee: number
   city: string | null
   address: string | null
@@ -124,7 +124,7 @@ export interface PlatformClub {
   status: ClubStatus
   /** Retired percentage fee, kept at 0 since the flat booking fee. */
   commission_rate: number
-  /** Platform fee in pesos for each court booking (online booking or desk rental). */
+  /** Platform service fee in pesos for each online court booking (desk rentals carry PHP 0). */
   booking_fee: number
   city: string | null
   address: string | null

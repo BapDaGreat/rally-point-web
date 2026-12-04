@@ -7,8 +7,8 @@ export { DEFAULT_BOOKING_FEE }
 
 /** Court time gets a platform ledger line. Walk-ins and membership fees stay with the club. */
 export const COMMISSION_TYPES: ReadonlyArray<Transaction['type']> = ['booking', 'court_rental', 'extension']
-/** Charges that pay the flat booking fee. An extension adds time to a booking that already paid it. */
-export const BOOKING_FEE_TYPES: ReadonlyArray<Transaction['type']> = ['booking', 'court_rental']
+/** Charges that pay the flat booking fee: online court bookings only. Desk walk-in rentals and extensions pay PHP 0. */
+export const BOOKING_FEE_TYPES: ReadonlyArray<Transaction['type']> = ['booking']
 /** The percentage fee is retired; every club starts at 0 (migration 20261127110000). */
 export const DEFAULT_COMMISSION_RATE = 0
 
@@ -35,9 +35,9 @@ export function defaultClubAccount(clubId: string, isActive: boolean, now = toda
 
 /**
  * The platform fee on one charge, as the transactions trigger works it out: any snapshotted
- * `serviceFeeOverride` from online checkout first, else the club's current flat fee for a booking
- * or desk rental (none for an extension), plus any retired percentage still set, never more than
- * the charge itself.
+ * `serviceFeeOverride` from online checkout first, else the club's current flat fee for an online
+ * booking (PHP 0 for desk walk-in rentals and extensions), plus any retired percentage still set,
+ * never more than the charge itself.
  */
 export function platformFee(
   type: Transaction['type'],
