@@ -35,18 +35,30 @@ export const releases = Object.freeze({
     // Rows the migration rewrites (club_accounts.commission_rate set to 0), saved before it runs.
     backup: Object.freeze({ club_accounts: 'select * from public.club_accounts order by club_id' }),
   }),
-  // A release with several migrations has this shape. Add the security fixes only after their staging
-  // apply passed, with the markers from its RESULT.json (preReleaseMarker and postReleaseMarker):
-  // 'security-fixes-20261128': Object.freeze({
-  //   migrations: Object.freeze(['20261128100000_booking_hold_limits.sql', /* ...each one, in order... */
-  //     '20261128100800_suspended_member_payments.sql']),
-  //   ownPostflight: 'security_fixes_postflight.sql',
-  //   stagingApply: 'docs/release-private/security-fixes-staging-apply-20261128-r1',
-  //   beforeMarker: '<preReleaseMarker>', // production is at 1e3d3f5a... since the flat fee
-  //   afterMarker: '<postReleaseMarker>',
-  //   beforeCount: 44,
-  //   backup: Object.freeze({}), // rewrites no rows: the evidence records an empty backup
-  // }),
+  // The nine security review fixes, as staging applied them on 2026-11-28 (markers from its RESULT.json).
+  'security-fixes-20261128': Object.freeze({
+    migrations: Object.freeze(['20261128100000_booking_hold_limits.sql',
+      '20261128100100_login_lockout_valid_password.sql', '20261128100200_admin_assign_confirmed_email.sql',
+      '20261128100300_coach_request_limits.sql', '20261128100400_member_notes_private.sql',
+      '20261128100500_desk_walkin_checks.sql', '20261128100600_support_inquiry_insert_guard.sql',
+      '20261128100700_coach_account_checks.sql', '20261128100800_suspended_member_payments.sql']),
+    ownPostflight: 'security_fixes_postflight.sql',
+    stagingApply: 'docs/release-private/security-fixes-staging-apply-20261128-r1',
+    beforeMarker: '1e3d3f5a6718158cba92b6eb203188e4',
+    afterMarker: '94a59f137a023599d4b82591222aaeae',
+    beforeCount: 44,
+    backup: Object.freeze({}), // functions, one trigger and one helper only: no rows are rewritten
+  }),
+  // PR #55 booking fee breakdown, as staging applied it on 2026-12-04 (markers from its RESULT.json).
+  'booking-fee-breakdown-20261204': Object.freeze({
+    migration: '20261129130000_booking_fee_breakdown.sql',
+    stagingApply: 'docs/release-private/booking-fee-breakdown-staging-apply-20261204-r1',
+    beforeMarker: '94a59f137a023599d4b82591222aaeae',
+    afterMarker: '124ab7191d928ae90f8fa663f9c43465',
+    beforeCount: 53,
+    // Rows the migration rewrites (club_accounts.booking_fee 0 -> 15), saved before it runs.
+    backup: Object.freeze({ club_accounts: 'select * from public.club_accounts order by club_id' }),
+  }),
 })
 
 export const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
