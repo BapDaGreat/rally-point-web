@@ -70,4 +70,7 @@ export const releaseApprovals = Object.freeze({
   // LF, so the repo bytes no longer hash to it. The staging evidence keeps the bytes that were applied,
   // and the nine migrations were LF and unchanged throughout.
   'security-fixes-20261128': 'b0af877f893a1dc18c3d173bd56c5b7ac2bdec9ead2395d0014d2af94ac32532',
+  // PR #55 booking fee breakdown: not approved yet. The apply refuses it until the owner approves
+  // its manifest SHA-256 after the capture, restore check and dry run.
+  'booking-fee-breakdown-20261204': null,
 })

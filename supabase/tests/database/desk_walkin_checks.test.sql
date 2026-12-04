@@ -55,6 +55,9 @@ select extensions.ok(
   not exists (select 1 from pg_constraint c
               where c.conrelid in ('public.walkins'::regclass, 'public.transactions'::regclass)
                 and c.contype = 'c'
+                -- The booking fee breakdown (20261129130000) adds transactions_service_fee_check
+                -- (service_fee, null for desk charges). It does not limit walk-in amounts or text.
+                and c.conname <> 'transactions_service_fee_check'
                 and pg_get_constraintdef(c.oid) ~ '(amount|full_name|phone|purpose)'),
   'walkins and transactions get no new constraints (stored rows are left alone)');
 select extensions.ok(
