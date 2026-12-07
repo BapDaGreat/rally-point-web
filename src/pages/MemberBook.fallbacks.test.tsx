@@ -492,8 +492,8 @@ describe('picking a time', () => {
       // Players have no bottom menu any more, so the bar sits at the bottom of the screen.
       expect(bar).toHaveStyle({ bottom: '0px' })
       expect(within(bar).getByText('Pick your hours to continue')).toBeInTheDocument()
-      await waitFor(() => expect(within(bar).getByRole('button', { name: 'Continue' })).toBeDisabled())
-      expect(within(bar).getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-describedby', 'book-pick-hint')
+      await waitFor(() => expect(within(bar).getByRole('button', { name: 'Continue to payment' })).toBeDisabled())
+      expect(within(bar).getByRole('button', { name: 'Continue to payment' })).toHaveAttribute('aria-describedby', 'book-pick-hint')
 
       fireEvent.click(screen.getByRole('button', { name: '12:00 PM' }))
       expect(within(bar).getByText('12:00–1:00 PM · Php 515.00')).toBeInTheDocument()
@@ -505,7 +505,7 @@ describe('picking a time', () => {
       expect(summary.queryByRole('button', { name: /^Continue/ })).not.toBeInTheDocument()
       expect(summary.getByText(/You pay the member rate/)).toBeInTheDocument()
 
-      fireEvent.click(within(bar).getByRole('button', { name: 'Continue' }))
+      fireEvent.click(within(bar).getByRole('button', { name: 'Continue to payment' }))
       expect(await screen.findByText('Checkout')).toBeInTheDocument()
       expect(screen.queryByRole('region', { name: 'Your pick' })).not.toBeInTheDocument()
     } finally {
@@ -686,7 +686,7 @@ describe('checkout', () => {
 
       expect(await screen.findByText('Court Php 500.00 + Php 15.00 service fee')).toBeInTheDocument()
       await user.click(await screen.findByRole('button', { name: /^12:00 PM/ }))
-      await user.click(screen.getByRole('button', { name: /^Continue · Php 515\.00$/ }))
+      await user.click(screen.getByRole('button', { name: /^Continue to payment · Php 515\.00$/ }))
       expect(await screen.findByText('Checkout')).toBeInTheDocument()
       expect(screen.getByText('Court booking fee (1 hour)')).toBeInTheDocument()
       expect(screen.getByText('Service fee')).toBeInTheDocument()
