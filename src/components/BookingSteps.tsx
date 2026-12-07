@@ -11,7 +11,7 @@ const STEP_LABELS: Record<BookingStep, string> = {
 }
 
 /** The booking steps in order: choose a time, log in (only for someone who started as a visitor), pay, confirmed. */
-export function bookingSteps(visitor: boolean): BookingStep[] {
+function bookingSteps(visitor: boolean): BookingStep[] {
   return visitor ? ['choose', 'login', 'pay', 'confirmed'] : ['choose', 'pay', 'confirmed']
 }
 
