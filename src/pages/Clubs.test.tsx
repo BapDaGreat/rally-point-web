@@ -229,7 +229,7 @@ describe('Find a court', () => {
 
     expect(await screen.findByRole('link', { name: /Rally Point Davao/ })).toBeInTheDocument()
     expect(screen.getByLabelText('Search')).toHaveValue('lanang')
-    expect(screen.getByLabelText('Search')).toHaveAttribute('placeholder', 'Club name or city')
+    expect(screen.getByLabelText('Search')).toHaveAttribute('placeholder', 'Club or city')
     expect(screen.queryByRole('link', { name: /Rally Point Gensan/ })).not.toBeInTheDocument()
     expect(screen.getByText('1 club')).toBeInTheDocument()
 
