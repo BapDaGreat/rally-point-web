@@ -56,7 +56,7 @@ describe('public routes', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Book a pickleball court near you.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pay the court directly online.' })).toBeInTheDocument()
     expect(api.listPublicClubs).toHaveBeenCalled()
     expect(screen.getByLabelText('Search')).toBeInTheDocument()
     const ownerLinks = screen.getAllByRole('link', { name: /I own a court/ })
@@ -102,7 +102,7 @@ describe('public routes', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.queryByRole('heading', { name: 'Book a pickleball court near you.' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Pay the court directly online.' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Platform overview' })).toBeInTheDocument()
   })
 })

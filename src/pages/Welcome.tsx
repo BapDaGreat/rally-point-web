@@ -13,7 +13,7 @@ import { DEFAULT_CLUB_SLUG } from '../lib/tenant'
 import { BOOKING_HOLD_MINUTES } from '../types'
 import type { PublicClubListing } from '../types'
 
-const TITLE = 'Book a pickleball court near you.'
+const TITLE = 'Pay the court directly online.'
 const textLink = 'text-link inline-flex min-h-12 items-center text-subtitle'
 
 const steps = [
@@ -68,7 +68,7 @@ function Hero() {
           <h1 className="min-w-0 text-display font-semibold text-ink lg:text-display-lg">{TITLE}</h1>
         </div>
         <p className="max-w-xl text-subtitle text-muted">
-          See free hours at the clubs listed on bRineLy, book by the hour, and pay the club directly by GCash.
+          See free hours at the clubs listed on bRineLy, book by the hour, and pay the court directly online.
         </p>
         <form role="search" onSubmit={search} className="max-w-xl space-y-2">
           <label className="label" htmlFor={searchId}>Search</label>

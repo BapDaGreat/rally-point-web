@@ -62,7 +62,10 @@ describe('Landing page', () => {
   it('shows the hero heading and photo', async () => {
     renderWelcome()
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Book a pickleball court near you.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Pay the court directly online.' })).toBeInTheDocument()
+    expect(
+      screen.getByText('See free hours at the clubs listed on bRineLy, book by the hour, and pay the court directly online.'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('img', { name: HERO_PHOTO.alt })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'I own a court' })).toHaveAttribute('href', '/owners')
     // The moving B mark sits above the heading as decoration, so screen readers skip it.
