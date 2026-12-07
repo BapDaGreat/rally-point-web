@@ -393,7 +393,7 @@ export function PublicCoachesPage() {
               className="input input-with-icon"
               value={query}
               onChange={(event) => setFilter('q', event.target.value)}
-              placeholder="Coach, skill, or club"
+              placeholder="Coach or club"
               autoComplete="off"
             />
           </div>

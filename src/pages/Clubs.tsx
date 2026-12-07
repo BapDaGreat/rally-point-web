@@ -274,7 +274,7 @@ export function ClubDirectory() {
               className="input input-with-icon"
               value={query}
               onChange={(event) => setFilter('q', event.target.value)}
-              placeholder="Club name or city"
+              placeholder="Club or city"
               autoComplete="off"
             />
           </div>
