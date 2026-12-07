@@ -46,7 +46,7 @@ export function FeaturedClubCard({ club }: { club: PublicClubListing }) {
       aria-label={`Featured club: ${club.name}`}
       className="card space-y-3 border-2 border-brand-500 p-4 sm:p-5"
     >
-      <p className="text-caption font-semibold uppercase tracking-wide text-brand-800">Featured club</p>
+      <p className="text-caption font-semibold text-brand-800">Featured club</p>
       <div className="flex items-start gap-3 sm:gap-4">
         <ClubImage
           photos={[club.cover_photo]}
