@@ -589,6 +589,12 @@ export function MemberBook() {
   const stepHeading = useRef<HTMLHeadingElement>(null)
   // A visitor who tapped Continue signs in here; the checkout starts once their account is ready.
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
+  // Once a visitor reaches the log-in step, the steps keep showing it (ticked) after they log in,
+  // so the count stays "of 4" instead of jumping to "of 3".
+  const [loggedInHere, setLoggedInHere] = useState(false)
+  useEffect(() => {
+    if (!user && authDialogOpen) setLoggedInHere(true)
+  }, [user, authDialogOpen])
   const [autoCheckoutPending, setAutoCheckoutPending] = useState(() => Boolean(savedIntent?.autoCheckout))
   // The club this screen joined the player to (the app also switches to it).
   const [joinedClubSlug, setJoinedClubSlug] = useState<string | null>(null)
@@ -1254,6 +1260,8 @@ export function MemberBook() {
     : step === 'pick'
       ? authDialogOpen ? 'login' : 'choose'
       : 'pay'
+  // The Continue buttons say what comes next: a visitor logs in first, a player goes straight to paying.
+  const continueLabel = user ? 'Continue to payment' : 'Continue to log in'
   const homeLink = homeFor(user?.role ?? 'member')
   // Players and members have no home screen of their own: their way on is Find a court.
   const homeLabel = homeLink === '/clubs' ? 'Find another court' : 'Go to my home'
@@ -1375,7 +1383,7 @@ export function MemberBook() {
         />
       ) : null}
 
-      {clubMissing ? null : <BookingSteps current={currentStep} visitor={!user} />}
+      {clubMissing ? null : <BookingSteps current={currentStep} visitor={!user || loggedInHere} />}
 
       {visitorFrame ? null : backToClub}
 
@@ -1967,7 +1975,7 @@ export function MemberBook() {
                             aria-describedby={pickHint ? 'book-pick-hint' : undefined}
                             onClick={() => void goPay()}
                           >
-                            {busy ? 'Holding slot…' : `Continue · ${peso(total)}`}
+                            {busy ? 'Holding slot…' : selectionOk ? `${continueLabel} · ${peso(total)}` : continueLabel}
                           </button>
                           {pickHint ? (
                             <p id="book-pick-hint" className="px-1 text-body font-semibold text-ink">{pickHint}</p>
@@ -2007,7 +2015,7 @@ export function MemberBook() {
                             {compactRange(startHour, startHour + hours)} · {peso(total)}
                           </p>
                           {quote.serviceFee > 0 ? (
-                            <p className="truncate text-caption tabular-nums text-muted">
+                            <p className="text-caption tabular-nums text-muted">
                               Court {peso(quote.courtFee)} + {peso(quote.serviceFee)} service fee
                             </p>
                           ) : null}
@@ -2024,7 +2032,7 @@ export function MemberBook() {
                       aria-describedby={selectionOk ? undefined : 'book-pick-hint'}
                       onClick={() => void goPay()}
                     >
-                      {busy ? 'Holding slot…' : 'Continue'}
+                      {busy ? 'Holding slot…' : continueLabel}
                     </button>
                   </div>
                 </div>
