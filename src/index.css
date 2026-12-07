@@ -1021,6 +1021,76 @@ button[aria-busy='true'],
   outline-color: var(--color-brand-300);
 }
 
+/*
+ * The search and filter bar above a list (Find a court, Rent a coach): the same fields and choice
+ * bar as a form, one size smaller, so the list starts higher. Fields are 48px tall and keep 16px
+ * words, since phones zoom into a field with smaller words; the choice bar's words are a little
+ * smaller still. Every other form keeps the full-size fields.
+ */
+.filter-bar .input {
+  min-height: 48px;
+  padding-block: 0.4rem;
+  padding-inline: 0.85rem;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+.filter-bar .input-with-icon {
+  padding-left: 2.55rem;
+}
+/* Chrome and Safari keep room for the clear (x) button even in an empty field; give it to the hint. */
+.filter-bar input[type='search']:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
+}
+.filter-bar select.input {
+  padding-right: 2.45rem;
+  background-position: right 0.8rem center;
+  background-size: 1.1rem;
+}
+.filter-bar .segmented > :is(button, label) {
+  min-height: 48px;
+  padding: 0.35rem 0.6rem;
+  font-size: 15px;
+}
+/* From small tablets up the choice bar sits in the row beside the fields, as wide as its words. */
+@media (min-width: 640px) {
+  .filter-bar .segmented {
+    width: auto;
+    max-width: none;
+  }
+  .filter-bar .segmented > :is(button, label) {
+    padding-inline: 0.9rem;
+  }
+}
+/* The phone-only Filters button: light blue while its filters show, with a count of those in use. */
+.filter-toggle {
+  gap: 0.4rem;
+  padding-inline: 0.85rem;
+}
+.filter-toggle[aria-expanded='true'] {
+  background-color: var(--color-brand-50);
+  border-color: var(--color-brand-700);
+}
+.filter-toggle-chevron {
+  transition: transform var(--interaction-duration) var(--interaction-easing);
+}
+.filter-toggle[aria-expanded='true'] .filter-toggle-chevron {
+  transform: rotate(180deg);
+}
+.filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  padding-inline: 0.35rem;
+  border-radius: 999px;
+  background: var(--color-brand-900);
+  color: #ffffff;
+  font-size: var(--text-status);
+  line-height: 1;
+  font-weight: 700;
+}
+
 .text-tabs {
   display: flex;
   gap: 0.25rem;

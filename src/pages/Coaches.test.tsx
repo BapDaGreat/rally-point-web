@@ -200,7 +200,7 @@ describe('PublicCoachesPage (Rent a coach)', () => {
     renderCoaches()
     await screen.findByText('Coach Marco Santos')
 
-    await user.click(screen.getByRole('button', { name: 'Group' }))
+    await user.click(screen.getByRole('button', { name: 'Group lessons' }))
     expect(screen.getByText('1 coach')).toBeInTheDocument()
     expect(screen.getByText('Coach Noel Ramos')).toBeInTheDocument()
     expect(screen.queryByText('Coach Marco Santos')).not.toBeInTheDocument()
@@ -228,6 +228,41 @@ describe('PublicCoachesPage (Rent a coach)', () => {
     expect(screen.getByLabelText('Club')).toHaveValue('rally-point-davao')
     expect(screen.getByText('1 coach')).toBeInTheDocument()
     expect(screen.queryByText('Coach Marco Santos')).not.toBeInTheDocument()
+  })
+
+  it('keeps city, club and lessons behind a Filters button on phones, counting the filters in use', async () => {
+    const user = userEvent.setup()
+    renderCoaches('/coaches?club=rally-point-davao&type=group')
+    await screen.findByText('Coach Noel Ramos')
+
+    // Filters from a club page's link show as a count on the closed button.
+    const filters = screen.getByRole('button', { name: 'Filters (2 in use)' })
+    expect(filters).toHaveAttribute('aria-expanded', 'false')
+    const panel = document.getElementById(filters.getAttribute('aria-controls') ?? '')
+    expect(panel).toContainElement(screen.getByLabelText('City'))
+    expect(panel).toContainElement(screen.getByLabelText('Club'))
+    expect(panel).toContainElement(screen.getByRole('group', { name: 'Lessons' }))
+    // Closed hides the filters on phones only, by CSS, so wider screens still show them.
+    expect(panel).toHaveClass('max-sm:hidden')
+    expect(panel).not.toHaveAttribute('hidden')
+
+    await user.click(filters)
+    expect(filters).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).not.toHaveClass('max-sm:hidden')
+
+    await user.selectOptions(screen.getByLabelText('City'), 'Davao City')
+    expect(filters).toHaveAccessibleName('Filters (3 in use)')
+    await user.click(screen.getByRole('button', { name: 'All coaches' }))
+    await user.selectOptions(screen.getByLabelText('City'), '')
+    await user.selectOptions(screen.getByLabelText('Club'), '')
+    expect(filters).toHaveAccessibleName('Filters')
+    // The search is always in sight, so it is not counted.
+    await user.type(screen.getByLabelText('Search'), 'noel')
+    expect(filters).toHaveAccessibleName('Filters')
+
+    await user.click(filters)
+    expect(filters).toHaveAttribute('aria-expanded', 'false')
+    expect(panel).toHaveClass('max-sm:hidden')
   })
 
   it('sends signed-out visitors to login with the current page preserved', async () => {

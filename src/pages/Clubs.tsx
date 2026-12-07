@@ -5,6 +5,7 @@ import { PublicFrame as Frame } from '../components/PublicFrame'
 import { ClubCard, ClubCardsLoading } from '../components/ClubCard'
 import { ClubImage } from '../components/ClubImage'
 import { OwnersStrip } from '../components/OwnersStrip'
+import { FiltersButton } from '../components/FiltersButton'
 import { clubContactLinks, clubGrid, pesoKeep, plural, shortClubGrid } from '../lib/clubFormat'
 import { CourtArt } from '../components/CourtArt'
 import { ClubLeaderboardPreviewCard } from '../components/LeaderboardView'
@@ -163,7 +164,7 @@ function byDefaultThenName(a: PublicClubListing, b: PublicClubListing) {
 }
 
 const COURT_TYPE_FILTERS: { value: '' | CourtType; label: string }[] = [
-  { value: '', label: 'All' },
+  { value: '', label: 'All courts' },
   { value: 'indoor', label: 'Indoor' },
   { value: 'outdoor', label: 'Outdoor' },
 ]
@@ -183,11 +184,14 @@ export function ClubDirectory() {
   const [featuredClub, setFeaturedClub] = useState<PublicClubDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // Phones only: whether the city and court type filters show under the search.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') ?? ''
   const city = searchParams.get('city') ?? ''
   const typeParam = searchParams.get('type')
   const courtType: '' | CourtType = isCourtType(typeParam) ? typeParam : ''
+  const filtersInUse = (city ? 1 : 0) + (courtType ? 1 : 0)
 
   const setFilter = useCallback((name: 'q' | 'city' | 'type', value: string) => {
     setSearchParams((current) => {
@@ -263,10 +267,15 @@ export function ClubDirectory() {
       title="Find a court"
       subtitle="Pickleball clubs you can book online."
     >
-      {/* The same columns as the club cards below, so the search lines up with them. */}
-      <div role="search" aria-label="Search clubs" className={clubGrid}>
-        <div className="lg:col-span-2">
-          <label className="label" htmlFor="club-search">Search</label>
+      {/*
+        * Phones: the search and a Filters button that opens the city and court type below them.
+        * Wider: one compact bar. The labels are for screen readers; the placeholder, "All cities"
+        * and "All courts" say the same on screen. The filters box stays in the page when closed,
+        * hidden by CSS on phones only, so wider screens always show it.
+        */}
+      <div role="search" aria-label="Search clubs" className="filter-bar flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1 sm:basis-48">
+          <label className="sr-only" htmlFor="club-search">Search</label>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" size={18} aria-hidden />
             <input
@@ -280,18 +289,23 @@ export function ClubDirectory() {
             />
           </div>
         </div>
-        <div>
-          <label className="label" htmlFor="club-city">City</label>
-          <select id="club-city" className="input" value={city} onChange={(event) => setFilter('city', event.target.value)}>
-            <option value="">All cities</option>
-            {cities.map((name) => <option key={name} value={name}>{name}</option>)}
-            {city && clubs && !cities.includes(city) ? <option value={city}>{city}</option> : null}
-          </select>
-        </div>
-        {showTypeFilter ? (
-          <div className="sm:col-span-2 lg:col-span-3" role="group" aria-labelledby="club-type-label">
-            <p id="club-type-label" className="label">Indoor or outdoor</p>
-            <div className="segmented">
+        <FiltersButton
+          open={filtersOpen}
+          count={filtersInUse}
+          controls="club-filters"
+          onToggle={() => setFiltersOpen((open) => !open)}
+        />
+        <div id="club-filters" className={`grid basis-full gap-2 sm:contents ${filtersOpen ? '' : 'max-sm:hidden'}`}>
+          <div className="sm:w-48 sm:flex-none">
+            <label className="sr-only" htmlFor="club-city">City</label>
+            <select id="club-city" className="input" value={city} onChange={(event) => setFilter('city', event.target.value)}>
+              <option value="">All cities</option>
+              {cities.map((name) => <option key={name} value={name}>{name}</option>)}
+              {city && clubs && !cities.includes(city) ? <option value={city}>{city}</option> : null}
+            </select>
+          </div>
+          {showTypeFilter ? (
+            <div role="group" aria-label="Indoor or outdoor" className="segmented sm:flex-none">
               {COURT_TYPE_FILTERS.map((option) => (
                 <button
                   key={option.value || 'all'}
@@ -303,8 +317,8 @@ export function ClubDirectory() {
                 </button>
               ))}
             </div>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       {error ? (

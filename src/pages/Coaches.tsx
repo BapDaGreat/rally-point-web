@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { CalendarDays, ChevronDown, ChevronRight, ExternalLink, Search } from 'lucide-react'
+import { FiltersButton } from '../components/FiltersButton'
 import { OwnersStrip } from '../components/OwnersStrip'
 import { Photo } from '../components/Photo'
 import { PublicFrame } from '../components/PublicFrame'
@@ -19,8 +20,8 @@ type LessonFilter = '' | 'open' | 'private' | 'group'
 const LESSON_FILTERS: { value: LessonFilter; label: string }[] = [
   { value: '', label: 'All coaches' },
   { value: 'open', label: 'With open times' },
-  { value: 'private', label: 'Private' },
-  { value: 'group', label: 'Group' },
+  { value: 'private', label: 'Private lessons' },
+  { value: 'group', label: 'Group lessons' },
 ]
 
 const COACH_FLASH_KEY = 'brinely_coach_request_flash'
@@ -136,6 +137,9 @@ export function PublicCoachesPage() {
   const city = searchParams.get('city') ?? ''
   const clubSlug = searchParams.get('club') ?? ''
   const lessonFilter = normalizeFilter(searchParams.get('type'))
+  const filtersInUse = (city ? 1 : 0) + (clubSlug ? 1 : 0) + (lessonFilter ? 1 : 0)
+  // Phones only: whether the city, club and lesson filters show under the search.
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const [coaches, setCoaches] = useState<PublicCoachListing[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -365,31 +369,44 @@ export function PublicCoachesPage() {
         </div>
       ) : null}
 
-      <div className="space-y-3">
-        <div role="search" aria-label="Search coaches" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
-            <label className="label" htmlFor="coach-search">
-              Search
-            </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
-                size={18}
-                aria-hidden
-              />
-              <input
-                id="coach-search"
-                type="search"
-                className="input input-with-icon"
-                value={query}
-                onChange={(event) => setFilter('q', event.target.value)}
-                placeholder="Coach name, skill, or club"
-                autoComplete="off"
-              />
-            </div>
+      {/*
+        * Phones: the search and a Filters button that opens the city, club and lesson filters
+        * below them. Wider: one compact bar, the lesson choices on a second row when they do not
+        * fit. The labels are for screen readers; the placeholder, "All cities", "All clubs" and
+        * the lesson choices say the same on screen. The filters box stays in the page when
+        * closed, hidden by CSS on phones only, so wider screens always show it.
+        */}
+      <div role="search" aria-label="Search coaches" className="filter-bar flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1 sm:basis-48">
+          <label className="sr-only" htmlFor="coach-search">
+            Search
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+              size={18}
+              aria-hidden
+            />
+            <input
+              id="coach-search"
+              type="search"
+              className="input input-with-icon"
+              value={query}
+              onChange={(event) => setFilter('q', event.target.value)}
+              placeholder="Coach, skill, or club"
+              autoComplete="off"
+            />
           </div>
-          <div>
-            <label className="label" htmlFor="coach-city">
+        </div>
+        <FiltersButton
+          open={filtersOpen}
+          count={filtersInUse}
+          controls="coach-filters"
+          onToggle={() => setFiltersOpen((open) => !open)}
+        />
+        <div id="coach-filters" className={`grid basis-full gap-2 sm:contents ${filtersOpen ? '' : 'max-sm:hidden'}`}>
+          <div className="sm:w-48 sm:flex-none">
+            <label className="sr-only" htmlFor="coach-city">
               City
             </label>
             <select
@@ -407,8 +424,8 @@ export function PublicCoachesPage() {
               {city && coaches && !cities.includes(city) ? <option value={city}>{city}</option> : null}
             </select>
           </div>
-          <div>
-            <label className="label" htmlFor="coach-club">
+          <div className="sm:w-48 sm:flex-none">
+            <label className="sr-only" htmlFor="coach-club">
               Club
             </label>
             <select
@@ -428,11 +445,7 @@ export function PublicCoachesPage() {
               ) : null}
             </select>
           </div>
-        </div>
-
-        <div>
-          <p id="coach-lesson-label" className="label">Lessons</p>
-          <div role="group" aria-labelledby="coach-lesson-label" className="segmented segmented-wrap">
+          <div role="group" aria-label="Lessons" className="segmented segmented-wrap sm:flex-none">
             {LESSON_FILTERS.map((option) => (
               <button
                 key={option.label}
