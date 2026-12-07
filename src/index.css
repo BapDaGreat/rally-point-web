@@ -1022,7 +1022,7 @@ button[aria-busy='true'],
 }
 
 /*
- * The search and filter bar above a list (Find a court, Rent a coach): the same fields and choice
+ * The search and filter bar above a list (Find a court, Book a coach): the same fields and choice
  * bar as a form, one size smaller, so the list starts higher. Fields are 48px tall and keep 16px
  * words, since phones zoom into a field with smaller words; the choice bar's words are a little
  * smaller still. Every other form keeps the full-size fields.

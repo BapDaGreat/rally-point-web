@@ -26,7 +26,7 @@ const menuLinks: MenuLink[] = [
   { to: '/member/book', label: 'My bookings', icon: CalendarDays },
   { to: '/member', label: 'Account & memberships', icon: UserRound },
   { to: '/member/open', label: 'Open play', icon: Users },
-  { to: '/member/coaches', label: 'Rent a coach', icon: GraduationCap },
+  { to: '/member/coaches', label: 'Book a coach', icon: GraduationCap },
   { to: '/member/notifications', label: 'Messages', icon: Bell },
   { to: '/member/transactions', label: isDemoMode ? 'Payments' : 'Charges', icon: Receipt },
   { to: '/member/help', label: 'Help', icon: HelpCircle },

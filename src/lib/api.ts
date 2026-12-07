@@ -1367,7 +1367,7 @@ export const api = {
     if (error) throw databaseError(error)
   },
 
-  /** Active coaches and open future lesson times across every active club (the public Rent a coach page). */
+  /** Active coaches and open future lesson times across every active club (the public Book a coach page). */
   async listPublicCoaches(options?: { clubSlug?: string | null; from?: string; until?: string }): Promise<PublicCoachListing[]> {
     const from = options?.from ?? new Date().toISOString()
     const until = options?.until ?? new Date(Date.now() + 30 * 86400000).toISOString()

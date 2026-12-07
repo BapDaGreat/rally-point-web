@@ -60,7 +60,7 @@ describe('AccountMenu', () => {
       ['My bookings', '/member/book'],
       ['Account & memberships', '/member'],
       ['Open play', '/member/open'],
-      ['Rent a coach', '/member/coaches'],
+      ['Book a coach', '/member/coaches'],
       ['Messages', '/member/notifications'],
       ['Payments', '/member/transactions'],
       ['Help', '/member/help'],

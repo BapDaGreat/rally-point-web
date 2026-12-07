@@ -160,7 +160,7 @@ export function MemberAccount() {
               <AccountRow to="/member/notifications" icon={<Bell size={22} />} title="Messages" detail="Bookings & reminders" badge={unread || undefined} />
               <AccountRow to="/member/transactions" icon={<Receipt size={22} />} title={isDemoMode ? 'Payments' : 'Charges'} detail={isDemoMode ? 'Everything you paid' : 'Recorded charges'} />
               <AccountRow to="/clubs" icon={<MapPin size={22} />} title="Find a court" detail="Browse clubs and book at any of them" />
-              <AccountRow to="/member/coaches" icon={<GraduationCap size={22} />} title="Rent a coach" detail="Choose a lesson time with a coach at your club" />
+              <AccountRow to="/member/coaches" icon={<GraduationCap size={22} />} title="Book a coach" detail="Choose a lesson time with a coach at your club" />
               <AccountRow to="/coach" icon={<UserRoundCog size={22} />} title="Coach tools" detail="For coaches whose account is linked by a club admin" />
             </nav>
 

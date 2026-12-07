@@ -107,7 +107,7 @@ describe('club page profile sections', () => {
     expect(screen.getByText('Terms and conditions')).toBeInTheDocument()
   })
 
-  it('links from ClubCoachesCard to the public Rent a coach page filtered to that club', () => {
+  it('links from ClubCoachesCard to the public Book a coach page filtered to that club', () => {
     render(
       <MemoryRouter>
         <ClubCoachesCard clubSlug="rally-point-gensan" profile={full} index={0} />

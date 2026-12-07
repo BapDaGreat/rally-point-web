@@ -95,7 +95,7 @@ export function MemberCoaches() {
   return (
     <AppShell role={user?.role ?? 'member'}>
       <AppHeader
-        title="Rent a coach"
+        title="Book a coach"
         subtitle={activeClub?.name ?? 'Choose a coach time'}
         right={<SignOutButton />}
       />
@@ -172,7 +172,7 @@ export function MemberCoaches() {
                     </details>
                   ) : null}
                   <details className="rounded-xl border border-slate-200 p-3">
-                    <summary className="min-h-11 cursor-pointer content-center text-body font-semibold text-brand-800">Request this time</summary>
+                    <summary className="min-h-11 cursor-pointer content-center text-body font-semibold text-brand-800">Book this time</summary>
                     <form className="space-y-3 pt-2" onSubmit={(event) => void requestSlot(event, slot)}>
                       {slot.lesson_type === 'group' ? (
                         <label className="block space-y-1 text-body font-semibold text-slate-800">
@@ -195,7 +195,7 @@ export function MemberCoaches() {
                           onChange={(event) => setNotes((current) => ({ ...current, [slot.slot_id]: event.target.value }))} />
                       </label>
                       <button type="submit" className="btn-primary w-full" disabled={busy !== null}>
-                        {busy === slot.slot_id ? 'Sending request…' : 'Request coach time'}
+                        {busy === slot.slot_id ? 'Sending booking…' : 'Send booking request'}
                       </button>
                     </form>
                   </details>
