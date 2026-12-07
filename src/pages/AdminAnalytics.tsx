@@ -19,6 +19,7 @@ import { BackButton } from '../components/BackButton'
 import { LoadingShapes, SkeletonBlock, SkeletonLine } from '../components/Skeleton'
 import {
   BarChart,
+  DownloadCsvButton,
   FactList,
   HeatGrid,
   Meter,
@@ -40,6 +41,8 @@ import {
   type AnalyticsPeriod,
   type ClubAnalytics,
 } from '../lib/analytics'
+import { clubAnalyticsCsv, clubAnalyticsFilename } from '../lib/analyticsCsv'
+import { downloadCsv } from '../lib/csv'
 import { isDemoMode } from '../lib/supabase'
 import type { BookingStatus, TxType } from '../types'
 import { hourLabel, peso } from '../types'
@@ -143,6 +146,12 @@ export function AdminAnalytics() {
               return copy
             }, { replace: true })}
             rangeText={data ? rangeLabel(data.period) : undefined}
+          />
+          <DownloadCsvButton
+            disabled={!data}
+            onDownload={() => {
+              if (data) downloadCsv(clubAnalyticsFilename(data), clubAnalyticsCsv(data, activeClub?.name))
+            }}
           />
         </div>
 

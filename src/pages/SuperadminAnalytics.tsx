@@ -4,6 +4,7 @@ import { Building2, Coins, Landmark, MapPin, PhoneCall, ReceiptText, Trophy } fr
 import { LoadingShapes, SkeletonBlock, SkeletonLine } from '../components/Skeleton'
 import {
   BarChart,
+  DownloadCsvButton,
   FactList,
   Meter,
   PeriodSwitch,
@@ -15,6 +16,8 @@ import {
 } from '../components/dashboard'
 import { api } from '../lib/api'
 import { parsePeriod, rangeLabel, type AnalyticsPeriod, type PlatformAnalytics } from '../lib/analytics'
+import { platformAnalyticsCsv, platformAnalyticsFilename } from '../lib/analyticsCsv'
+import { downloadCsv } from '../lib/csv'
 import type { ClubStatus, OwnerCallStatus } from '../types'
 import { peso } from '../types'
 
@@ -82,20 +85,28 @@ export function PlatformAnalyticsView() {
 
   return (
     <div className="space-y-5">
-      <PeriodSwitch
-        value={period}
-        onChange={(next) =>
-          setParams(
-            (current) => {
-              const copy = new URLSearchParams(current)
-              copy.set('period', String(next))
-              return copy
-            },
-            { replace: true },
-          )
-        }
-        rangeText={data ? rangeLabel(data.period) : undefined}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PeriodSwitch
+          value={period}
+          onChange={(next) =>
+            setParams(
+              (current) => {
+                const copy = new URLSearchParams(current)
+                copy.set('period', String(next))
+                return copy
+              },
+              { replace: true },
+            )
+          }
+          rangeText={data ? rangeLabel(data.period) : undefined}
+        />
+        <DownloadCsvButton
+          disabled={!data}
+          onDownload={() => {
+            if (data) downloadCsv(platformAnalyticsFilename(data), platformAnalyticsCsv(data))
+          }}
+        />
+      </div>
       {error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 p-4 text-base font-semibold text-red-800">
           {error}
