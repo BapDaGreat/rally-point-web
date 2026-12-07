@@ -7,10 +7,12 @@ import {
   ChevronLeft,
   Clock,
   Copy,
+  ExternalLink,
   Hourglass,
   Loader2,
   Lock,
   MailCheck,
+  MapPin,
   Timer,
   Wrench,
   type LucideIcon,
@@ -23,6 +25,7 @@ import { LoadingShapes, SkeletonBlock, SkeletonLine } from '../components/Skelet
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { homeFor } from '../lib/roleHome'
+import { directionsUrl, placeLine } from '../lib/maps'
 import LoginPage from './LoginPage'
 import type {
   Booking,
@@ -526,6 +529,32 @@ function nextDays(n: number) {
   return out
 }
 
+
+/**
+ * Where a booking is: the location's name and address, and on request a Get directions link
+ * (Google Maps, opens in a new tab). Shows nothing it does not know: no address line, no link.
+ */
+function VenueWhere({ venue, directions = false }: { venue: Venue; directions?: boolean }) {
+  const line = placeLine(venue)
+  const url = directions ? directionsUrl(venue) : null
+  return (
+    <div className="flex items-start gap-2 text-body">
+      <MapPin size={18} className="mt-0.5 shrink-0 text-brand-700" aria-hidden />
+      <div className="min-w-0">
+        <p className="font-semibold text-ink">{venue.name}</p>
+        {line ? <p className="text-muted">{line}</p> : null}
+        {url ? (
+          <a className="text-link inline-flex min-h-12 items-center gap-1" href={url} target="_blank" rel="noopener noreferrer">
+            Get directions
+            <ExternalLink size={14} className="text-muted" aria-hidden />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 export function MemberBook() {
   const { user, activeClub, joinClub } = useAuth()
   // Opened from a club page (/clubs/:slug/book), visitors can look at the times before signing in.
@@ -714,6 +743,10 @@ export function MemberBook() {
               open_hour: v.open_hour,
               close_hour: v.close_hour,
               is_active: true,
+              address: v.address ?? null,
+              city: v.city ?? null,
+              latitude: v.latitude ?? null,
+              longitude: v.longitude ?? null,
             }))
             setMember(null)
             setVenues(publicVenues)
@@ -1068,6 +1101,7 @@ export function MemberBook() {
     : hasNumber
       ? `Open ${payApp} and send the money to the number shown.`
       : `Open ${payApp} and pay the club's account shown below.`
+  const venueOf = (b: Booking) => venues.find((venue) => venue.id === b.venue_id) ?? null
   const courtNameOf = (b: Booking) => b.court?.name ?? avail.find((row) => row.court.id === b.court_id)?.court.name ?? 'Court'
   // A signed-in player needs their club record and the club's ways to pay before checking out.
   // Visitors can tap Continue: they sign in first, and the hold starts only after that.
@@ -1258,6 +1292,7 @@ export function MemberBook() {
   // Players and members have no home screen of their own: their way on is Find a court.
   const homeLabel = homeLink === '/clubs' ? 'Find another court' : 'Go to my home'
   const summaryClubName = clubName ?? activeClub?.name ?? null
+  const selectedVenue = venues.find((venue) => venue.id === venueId) ?? null
   const dateLabel = fmtDate(`${dateYmd}T12:00:00+08:00`)
   // The times are in for this club and day, so an empty or closed list means just that.
   const availabilityReady = !loading && bootstrappedKey === expectedBootstrapKey
@@ -1430,6 +1465,7 @@ export function MemberBook() {
               <span>{emailReceipt.text}</span>
             </p>
           ) : null}
+          {venueOf(confirmed) ? <VenueWhere venue={venueOf(confirmed)!} directions /> : null}
           <p className="text-sm text-muted">Show this at the desk when you arrive.</p>
           <button
             type="button"
@@ -1495,6 +1531,7 @@ export function MemberBook() {
               {timeRange(pending)} · {hoursWord(pending.hours)}
             </p>
           </div>
+          {venueOf(pending) ? <VenueWhere venue={venueOf(pending)!} /> : null}
 
           <div className="rounded-xl border-2 border-line bg-canvas p-3">
             {pendingFees.serviceFee > 0 ? (
@@ -1603,6 +1640,7 @@ export function MemberBook() {
                 {timeRange(pending)} · {hoursWord(pending.hours)}{waitingFees.serviceFee === 0 ? ` · ${peso(pending.amount)}` : ''}
               </p>
             </div>
+            {venueOf(pending) ? <VenueWhere venue={venueOf(pending)!} directions /> : null}
             {waitingFees.serviceFee > 0 ? (
               <div className="border-t border-line pt-2">
                 <FeeBreakdownList
@@ -1693,22 +1731,27 @@ export function MemberBook() {
           ) : (
             <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 lg:space-y-0">
               <div className="min-w-0 space-y-4">
-                {venues.length > 1 ? (
-                  <section className="card p-3">
-                    <label className="label px-1" htmlFor="member-book-venue">Venue</label>
-                    <select
-                      id="member-book-venue"
-                      className="input"
-                      value={venueId}
-                      onChange={(event) => {
-                        autoDateRef.current = 'done'
-                        setVenueId(event.target.value)
-                        setCourtId(null)
-                        setStartHour(null)
-                      }}
-                    >
-                      {venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
-                    </select>
+                {venues.length > 1 || selectedVenue ? (
+                  <section className="card space-y-2 p-3" aria-label="Location">
+                    {venues.length > 1 ? (
+                      <div>
+                        <label className="label px-1" htmlFor="member-book-venue">Venue</label>
+                        <select
+                          id="member-book-venue"
+                          className="input"
+                          value={venueId}
+                          onChange={(event) => {
+                            autoDateRef.current = 'done'
+                            setVenueId(event.target.value)
+                            setCourtId(null)
+                            setStartHour(null)
+                          }}
+                        >
+                          {venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
+                        </select>
+                      </div>
+                    ) : null}
+                    {selectedVenue ? <VenueWhere venue={selectedVenue} directions /> : null}
                   </section>
                 ) : null}
 
@@ -1913,6 +1956,17 @@ export function MemberBook() {
                         <dd className="text-right font-semibold text-ink">{summaryClubName}</dd>
                       </div>
                     ) : null}
+                    {selectedVenue ? (
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted">Location</dt>
+                        <dd className="text-right">
+                          <span className="block font-semibold text-ink">{selectedVenue.name}</span>
+                          {placeLine(selectedVenue) ? (
+                            <span className="block text-muted">{placeLine(selectedVenue)}</span>
+                          ) : null}
+                        </dd>
+                      </div>
+                    ) : null}
                     <div className="flex justify-between gap-3">
                       <dt className="text-muted">Court</dt>
                       <dd className="text-right font-semibold text-ink">{selectedCourt?.court.name ?? 'Choose a court'}</dd>
@@ -2001,7 +2055,8 @@ export function MemberBook() {
                       {selectionOk ? (
                         <>
                           <p className="truncate text-body text-muted">
-                            {selectedCourt?.court.name ?? 'Court'} · {days[dayIndex]?.label ?? dateLabel}
+                            {selectedCourt?.court.name ?? 'Court'}
+                            {selectedVenue ? ` · ${selectedVenue.name}` : ''} · {days[dayIndex]?.label ?? dateLabel}
                           </p>
                           <p className="text-subtitle font-semibold tabular-nums text-ink">
                             {compactRange(startHour, startHour + hours)} · {peso(total)}
