@@ -626,7 +626,7 @@ describe('member booking and pass pages', () => {
     apiMock.checkoutPaymentMethods.mockResolvedValue([])
     const user = userEvent.setup()
     render(<MemoryRouter><MemberBook /></MemoryRouter>)
-    expect(await screen.findByText("This club hasn't set up GCash payment yet. Ask the desk to reserve.")).toBeInTheDocument()
+    expect(await screen.findByText("This club hasn't set up online payment yet (GCash, Maya or a QR code). Ask the desk to reserve.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^12:00/ }))
     expect(screen.queryByRole('button', { name: /Continue/ })).not.toBeInTheDocument()
     expect(apiMock.createBooking).not.toHaveBeenCalled()

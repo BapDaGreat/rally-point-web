@@ -186,7 +186,7 @@ type Step = 'pick' | 'pay' | 'waiting' | 'done'
 /** How often the waiting screen asks whether the club has decided. */
 const PAYMENT_CHECK_MS = 15000
 
-/** A GCash reference, once the spaces GCash shows in it are taken out. */
+/** A payment reference (GCash, Maya or another app), once the spaces the app shows in it are taken out. */
 const REFERENCE_PATTERN = /^[A-Za-z0-9]{6,30}$/
 
 /** The club refused the reference itself (its format), so nothing was sent. */
@@ -207,10 +207,10 @@ function cleanReference(raw: string) {
 }
 
 /** What is wrong with a typed reference number, in plain words, or null when it looks right. */
-function referenceProblem(reference: string, app: string) {
+function referenceProblem(reference: string, app: string, named: boolean) {
   if (!reference) return `Type the reference number ${app} showed you after you paid.`
   if (!REFERENCE_PATTERN.test(reference)) {
-    return `That does not look like a ${app} reference number. It should be 6 to 30 letters or numbers, with no other symbols.`
+    return `That does not look like ${named ? `a ${app} reference number` : 'a payment reference number'}. It should be 6 to 30 letters or numbers, with no other symbols.`
   }
   return null
 }
@@ -957,7 +957,7 @@ export function MemberBook() {
           setNotice({
             text:
               `The club did not confirm your payment${ref ? ` with reference ${ref}` : ''}, so those hours were released. ` +
-              'Check your notifications for the club’s reason. If you did pay, show your GCash receipt at the desk.',
+              'Check your notifications for the club’s reason. If you did pay, show your payment receipt at the desk.',
             notifications: true,
           })
           await refreshAfterChange()
@@ -1056,8 +1056,11 @@ export function MemberBook() {
     setStartHour(h)
     setHours(1)
   }
-  // The app players pay with: the club's one method, or GCash when it has several.
-  const payApp = payMethods?.length === 1 ? payMethods[0].label : 'GCash'
+  // The app players pay with: the club's one method by name, or a neutral "your payment app" when the
+  // club lists several (GCash, Maya, a bank, …), so the wording never names an app the club may not use.
+  const singleMethod = payMethods?.length === 1
+  const payApp = singleMethod ? payMethods[0].label : 'your payment app'
+  const referenceLabel = singleMethod ? `${payApp} reference number` : 'Payment reference number'
   const hasQr = payMethods?.some((m) => m.qr_url) ?? false
   const hasNumber = payMethods?.some((m) => m.account_number) ?? false
   const payStepOne = hasQr
@@ -1179,7 +1182,7 @@ export function MemberBook() {
     event.preventDefault()
     if (!pending || busy || checkingHold) return
     const cleaned = cleanReference(reference)
-    const problem = referenceProblem(cleaned, payApp)
+    const problem = referenceProblem(cleaned, payApp, singleMethod)
     setReferenceError(problem)
     if (problem) {
       referenceField.current?.focus()
@@ -1418,7 +1421,7 @@ export function MemberBook() {
           </p>
           {confirmed.payment_reference ?? confirmed.payment_ref ? (
             <p className="text-sm text-ink">
-              GCash reference <span className="font-bold tabular-nums">{confirmed.payment_reference ?? confirmed.payment_ref}</span>
+              Payment reference <span className="font-bold tabular-nums">{confirmed.payment_reference ?? confirmed.payment_ref}</span>
             </p>
           ) : null}
           {emailReceipt && emailReceipt.bookingId === confirmed.id ? (
@@ -1538,7 +1541,7 @@ export function MemberBook() {
 
           <form className="space-y-3" noValidate onSubmit={(event) => void submitPayment(event)}>
             <div>
-              <label className="label" htmlFor="checkout-reference">{payApp} reference number</label>
+              <label className="label" htmlFor="checkout-reference">{referenceLabel}</label>
               <input
                 ref={referenceField}
                 id="checkout-reference"
@@ -1951,7 +1954,7 @@ export function MemberBook() {
                       </button>
                     </section>
                   ) : payMethods && payMethods.length === 0 ? (
-                    <p className="notice notice-warn font-semibold">This club hasn&apos;t set up GCash payment yet. Ask the desk to reserve.</p>
+                    <p className="notice notice-warn font-semibold">This club hasn&apos;t set up online payment yet (GCash, Maya or a QR code). Ask the desk to reserve.</p>
                   ) : (
                     <>
                       {wideScreen ? (

@@ -622,6 +622,20 @@ describe('checkout', () => {
     expect(field.closest('section')).toHaveClass('max-w-2xl')
   })
 
+  it('uses neutral payment wording when the club lists several apps', async () => {
+    authState.user = memberUser
+    apiMock.checkoutPaymentMethods.mockResolvedValue([gcash, { ...gcash, id: 'pay-maya', label: 'Maya', qr_url: 'https://example.test/maya-qr.png' }])
+    const user = userEvent.setup()
+    renderOwnClub()
+    await openCheckout(user)
+    expect(screen.getByText(/Open your payment app and scan the QR code/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('GCash reference number')).not.toBeInTheDocument()
+    const field = screen.getByLabelText('Payment reference number')
+    await user.type(field, 'abc')
+    await user.click(screen.getByRole('button', { name: /I.ve paid/ }))
+    expect(screen.getByText(/That does not look like a payment reference number\./)).toBeInTheDocument()
+  })
+
   it('says so when the number cannot be copied', async () => {
     authState.user = memberUser
     const user = userEvent.setup()
