@@ -1388,7 +1388,7 @@ export function MemberBook() {
 
   // The log-in sheet repeats what the visitor picked, so they do not lose track mid-booking.
   const loginSummary = selectionOk && startHour != null && selectedCourt
-    ? `${selectedCourt.court.name} · ${dateLabel} · ${hourLabel(startHour)}–${hourLabel(startHour + hours)} · ${peso(total)}`
+    ? `${selectedCourt.court.name}${selectedVenue ? ` · ${selectedVenue.name}` : ''} · ${dateLabel} · ${hourLabel(startHour)}–${hourLabel(startHour + hours)} · ${peso(total)}`
     : undefined
   const backToClub = routeClubSlug && step === 'pick' && !clubMissing ? (
     <Link
@@ -2112,6 +2112,7 @@ export function MemberBook() {
                 const isBooked = b.status === 'confirmed'
                 const ref = b.payment_reference ?? b.payment_ref
                 const rowFees = bookingFeeBreakdown(b)
+                const rowVenue = venueOf(b)
                 const tone = isBooked
                   ? 'pill-ok'
                   : state === 'holding' || state === 'awaiting_confirmation'
@@ -2120,9 +2121,15 @@ export function MemberBook() {
                 return (
                   <div key={b.id} className="list-row flex-wrap gap-2">
                     <div className="min-w-0 flex-1">
-                      <p id={titleId} className="font-semibold text-sm truncate">
+                      <p id={titleId} className="font-semibold text-sm break-words">
                         {b.court?.name ?? 'Court'} · {fmtDateTime(b.start_at)} – {fmtTime(b.end_at)}
                       </p>
+                      {rowVenue ? (
+                        <p className="mt-0.5 text-sm text-muted break-words">
+                          {rowVenue.name}
+                          {placeLine(rowVenue) ? ` · ${placeLine(rowVenue)}` : ''}
+                        </p>
+                      ) : null}
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                         <span className={`pill ${tone}`}>{bookingStatusWord(b)}</span>
                         <span>{hoursWord(b.hours)}</span>

@@ -20,6 +20,7 @@ export function ClubCard({ club, lazy = true }: { club: PublicClubListing; lazy?
       />
       <span className="flex flex-1 flex-col gap-0.5 p-4">
         <span className="text-title font-semibold text-ink">{club.name}</span>
+        {club.address?.trim() ? <span className="text-body text-muted">{club.address.trim()}</span> : null}
         {club.cities.length ? <span className="text-body text-muted">{club.cities.join(' · ')}</span> : null}
         <span className="text-body text-muted">
           {club.court_count === 0
@@ -58,6 +59,7 @@ export function FeaturedClubCard({ club }: { club: PublicClubListing }) {
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 className="text-title font-semibold text-ink">{club.name}</h2>
+          {club.address?.trim() ? <p className="text-body text-muted">{club.address.trim()}</p> : null}
           {club.cities.length ? <p className="text-body text-muted">{club.cities.join(' · ')}</p> : null}
           <p className="text-body text-muted">
             {club.court_count === 0
