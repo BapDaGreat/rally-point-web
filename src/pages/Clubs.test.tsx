@@ -176,33 +176,10 @@ describe('Find a court', () => {
   it('lists Rally Point Gensan first and recovers when loading fails', async () => {
     const user = userEvent.setup()
     vi.mocked(api.listPublicClubs).mockRejectedValueOnce(new Error('Could not load clubs'))
-    vi.mocked(api.publicClubDetail).mockResolvedValue({
-      ...davao,
-      slug: 'rally-point-gensan',
-      name: 'Rally Point Gensan',
-      city: 'General Santos City',
-      venues: [
-        {
-          ...davao.venues[0],
-          id: 'venue-gensan',
-          name: 'Gensan Main',
-          courts: [
-            {
-              ...davao.venues[0].courts[0],
-              id: 'cg1',
-              name: 'Gensan Court 1',
-            },
-          ],
-        },
-      ],
-    })
     renderAt('/clubs')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load clubs')
-    expect(await screen.findByRole('link', { name: /Book Gensan Court 1/i })).toHaveAttribute(
-      'href',
-      '/clubs/rally-point-gensan/book?venue=venue-gensan&court=cg1',
-    )
+    expect(screen.queryByRole('region', { name: /Featured club/ })).not.toBeInTheDocument()
     vi.mocked(api.listPublicClubs).mockResolvedValueOnce(clubs)
 
     await user.click(screen.getByRole('button', { name: 'Try again' }))
@@ -211,11 +188,32 @@ describe('Find a court', () => {
     const clubLinks = screen.getAllByRole('link', { name: /Rally Point (Gensan|Davao)/ })
     expect(clubLinks[0]).toHaveTextContent('Rally Point Gensan')
     expect(clubLinks[1]).toHaveTextContent('Rally Point Davao')
-    expect(api.publicClubDetail).toHaveBeenCalledWith('rally-point-gensan')
-    expect(screen.getByRole('link', { name: /Book Gensan Court 1/i })).toHaveAttribute(
-      'href',
-      '/clubs/rally-point-gensan/book?venue=venue-gensan&court=cg1',
-    )
+    expect(api.publicClubDetail).not.toHaveBeenCalled()
+  })
+
+  it('features Rally Point Gensan in one compact card, and hides it while searching or filtering', async () => {
+    const user = userEvent.setup()
+    renderAt('/clubs')
+
+    const region = await screen.findByRole('region', { name: 'Featured club: Rally Point Gensan' })
+    const featured = within(region)
+    expect(featured.getByText('Featured club')).toBeInTheDocument()
+    expect(featured.getByRole('heading', { name: 'Rally Point Gensan' })).toBeInTheDocument()
+    expect(featured.getByText('General Santos City · Koronadal City')).toBeInTheDocument()
+    expect(featured.getByText('2 locations · 4 courts')).toBeInTheDocument()
+    expect(featured.getByRole('link', { name: 'Book a court' })).toHaveAttribute('href', '/clubs/rally-point-gensan/book')
+    expect(featured.getByRole('link', { name: 'See club' })).toHaveAttribute('href', '/clubs/rally-point-gensan')
+    // No court-by-court grid any more: the courts stay on the club page.
+    expect(featured.queryByRole('link', { name: /^Book .*Court/ })).not.toBeInTheDocument()
+    // The club still appears in the list below.
+    expect(screen.getByRole('link', { name: /Rally Point Gensan/ })).toHaveAttribute('href', '/clubs/rally-point-gensan')
+
+    await user.type(screen.getByLabelText('Search'), 'davao')
+    expect(screen.queryByRole('region', { name: /Featured club/ })).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Search'))
+    expect(screen.getByRole('region', { name: /Featured club/ })).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('City'), 'Davao City')
+    expect(screen.queryByRole('region', { name: /Featured club/ })).not.toBeInTheDocument()
   })
 
   it('reads the search and city from the link and keeps them there', async () => {
@@ -414,6 +412,9 @@ describe('Find a court', () => {
     expect(gensanCard.queryByRole('img', { name: 'Photo of Rally Point Gensan' })).not.toBeInTheDocument()
     expect(gensanCard.getByRole('img', { name: stockPhotoFor('rally-point-gensan').alt })).toBeInTheDocument()
     expect(gensanCard.getByText('Sample photo')).toBeInTheDocument()
+    // The featured card above the list shows the same photo; it falls back the same way.
+    const featured = within(screen.getByRole('region', { name: 'Featured club: Rally Point Gensan' }))
+    fireEvent.error(featured.getByRole('img', { name: 'Photo of Rally Point Gensan' }))
     expect(document.querySelector('img[src="https://example.test/broken.webp"]')).toBeNull()
   })
 
