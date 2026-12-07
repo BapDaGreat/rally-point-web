@@ -532,7 +532,7 @@ describe('Indoor and outdoor courts', () => {
     expect(within(screen.getByRole('link', { name: /Rally Point Davao/ })).getByText('2 indoor')).toBeInTheDocument()
 
     const types = within(screen.getByRole('group', { name: 'Indoor or outdoor' }))
-    expect(types.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    expect(types.getByRole('button', { name: 'All courts' })).toHaveAttribute('aria-pressed', 'true')
 
     await user.click(types.getByRole('button', { name: 'Outdoor' }))
     expect(types.getByRole('button', { name: 'Outdoor' })).toHaveAttribute('aria-pressed', 'true')
@@ -544,7 +544,7 @@ describe('Indoor and outdoor courts', () => {
     await user.click(types.getByRole('button', { name: 'Indoor' }))
     expect(screen.getByText('2 clubs')).toBeInTheDocument()
 
-    await user.click(types.getByRole('button', { name: 'All' }))
+    await user.click(types.getByRole('button', { name: 'All courts' }))
     expect(screen.getByText('2 clubs')).toBeInTheDocument()
     expect(screen.queryByText(/type=/)).not.toBeInTheDocument()
   })
@@ -556,8 +556,40 @@ describe('Indoor and outdoor courts', () => {
     expect(await screen.findByText('No clubs with outdoor courts match. Try another name, city or court type.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(screen.getByText('2 clubs')).toBeInTheDocument()
-    expect(within(screen.getByRole('group', { name: 'Indoor or outdoor' })).getByRole('button', { name: 'All' }))
+    expect(within(screen.getByRole('group', { name: 'Indoor or outdoor' })).getByRole('button', { name: 'All courts' }))
       .toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps the city and court type behind a Filters button on phones, counting the filters in use', async () => {
+    const user = userEvent.setup()
+    renderDirectory('/clubs?city=Davao+City&type=indoor')
+
+    await screen.findByRole('link', { name: /Rally Point Davao/ })
+    // Filters from a shared link show as a count on the closed button.
+    const filters = screen.getByRole('button', { name: 'Filters (2 in use)' })
+    expect(filters).toHaveAttribute('aria-expanded', 'false')
+    const panel = document.getElementById(filters.getAttribute('aria-controls') ?? '')
+    expect(panel).toContainElement(screen.getByLabelText('City'))
+    expect(panel).toContainElement(screen.getByRole('group', { name: 'Indoor or outdoor' }))
+    // Closed hides the filters on phones only, by CSS, so wider screens still show them.
+    expect(panel).toHaveClass('max-sm:hidden')
+    expect(panel).not.toHaveAttribute('hidden')
+
+    await user.click(filters)
+    expect(filters).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).not.toHaveClass('max-sm:hidden')
+
+    await user.click(within(screen.getByRole('group', { name: 'Indoor or outdoor' })).getByRole('button', { name: 'All courts' }))
+    expect(filters).toHaveAccessibleName('Filters (1 in use)')
+    await user.selectOptions(screen.getByLabelText('City'), '')
+    expect(filters).toHaveAccessibleName('Filters')
+    // The search is always in sight, so it is not counted.
+    await user.type(screen.getByLabelText('Search'), 'lanang')
+    expect(filters).toHaveAccessibleName('Filters')
+
+    await user.click(filters)
+    expect(filters).toHaveAttribute('aria-expanded', 'false')
+    expect(panel).toHaveClass('max-sm:hidden')
   })
 
   it('hides the court type choice and counts while no club has set its courts', async () => {
