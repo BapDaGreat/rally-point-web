@@ -872,6 +872,36 @@ button[aria-busy='true'],
   text-decoration-color: var(--color-brand-400);
   text-underline-offset: 6px;
 }
+/*
+ * Below 1024px the page links get their own row, and on a phone that row is wider than the screen and scrolls
+ * sideways. The side with more links past it fades out, so the row reads as one that moves on; a link reached by
+ * keyboard stops clear of the fade. The focus ring sits inside the link, since the scrolling row would cut off a
+ * ring drawn outside it.
+ */
+.site-page-links {
+  scroll-padding-inline: 2.5rem;
+}
+.site-page-links[data-more-after] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.site-page-links[data-more-before] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+.site-page-links[data-more-before][data-more-after] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+.site-page-links .site-nav-link:focus-visible {
+  outline-offset: -3px;
+}
+/* On phones Log in gives up a little side space, so the logo, Log in and Sign up share one row at 360px. */
+@media (max-width: 639.98px) {
+  .site-account-links .site-nav-link {
+    padding-inline: 0.5rem;
+  }
+}
 .site-footer {
   background: var(--color-surface);
   border-top: 1px solid var(--color-line);
