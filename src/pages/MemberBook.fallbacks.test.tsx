@@ -492,8 +492,8 @@ describe('picking a time', () => {
       // Players have no bottom menu any more, so the bar sits at the bottom of the screen.
       expect(bar).toHaveStyle({ bottom: '0px' })
       expect(within(bar).getByText('Pick your hours to continue')).toBeInTheDocument()
-      await waitFor(() => expect(within(bar).getByRole('button', { name: 'Continue' })).toBeDisabled())
-      expect(within(bar).getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-describedby', 'book-pick-hint')
+      await waitFor(() => expect(within(bar).getByRole('button', { name: 'Continue to payment' })).toBeDisabled())
+      expect(within(bar).getByRole('button', { name: 'Continue to payment' })).toHaveAttribute('aria-describedby', 'book-pick-hint')
 
       fireEvent.click(screen.getByRole('button', { name: '12:00 PM' }))
       expect(within(bar).getByText('12:00–1:00 PM · Php 515.00')).toBeInTheDocument()
@@ -501,11 +501,11 @@ describe('picking a time', () => {
       expect(within(bar).queryByText('Pick your hours to continue')).not.toBeInTheDocument()
       // One Continue on the screen, in the bar; the summary card keeps the details.
       expect(screen.getAllByRole('button', { name: /^Continue/ })).toHaveLength(1)
-      const summary = within(screen.getByRole('complementary', { name: 'Your booking' }))
+      const summary = within(await screen.findByRole('complementary', { name: 'Your booking' }))
       expect(summary.queryByRole('button', { name: /^Continue/ })).not.toBeInTheDocument()
       expect(summary.getByText(/You pay the member rate/)).toBeInTheDocument()
 
-      fireEvent.click(within(bar).getByRole('button', { name: 'Continue' }))
+      fireEvent.click(within(bar).getByRole('button', { name: 'Continue to payment' }))
       expect(await screen.findByText('Checkout')).toBeInTheDocument()
       expect(screen.queryByRole('region', { name: 'Your pick' })).not.toBeInTheDocument()
     } finally {
@@ -686,7 +686,7 @@ describe('checkout', () => {
 
       expect(await screen.findByText('Court Php 500.00 + Php 15.00 service fee')).toBeInTheDocument()
       await user.click(await screen.findByRole('button', { name: /^12:00 PM/ }))
-      await user.click(screen.getByRole('button', { name: /^Continue · Php 515\.00$/ }))
+      await user.click(screen.getByRole('button', { name: /^Continue to payment · Php 515\.00$/ }))
       expect(await screen.findByText('Checkout')).toBeInTheDocument()
       expect(screen.getByText('Court booking fee (1 hour)')).toBeInTheDocument()
       expect(screen.getByText('Service fee')).toBeInTheDocument()
@@ -730,5 +730,47 @@ describe('checkout', () => {
     await user.click(screen.getByRole('button', { name: /Continue/ }))
     expect(await screen.findByText('Amount to pay')).toBeInTheDocument()
     expect(screen.queryByText('Service fee')).not.toBeInTheDocument()
+  })
+})
+
+describe('where the court is on the booking screen', () => {
+  it('shows the location name, address and directions while choosing, in the summary and at checkout', async () => {
+    authState.user = memberUser
+    authState.activeClub = gensanClub
+    apiMock.listVenues.mockResolvedValue([
+      { ...venue, address: '12 Pioneer Ave', city: 'General Santos City', latitude: 6.116, longitude: 125.171 },
+    ])
+    apiMock.createBooking.mockResolvedValue({ ...held, venue_id: venue.id })
+    const user = userEvent.setup()
+    renderOwnClub()
+
+    // One location only: no Venue choice, but still where it is.
+    const where = within(await screen.findByRole('region', { name: 'Location' }))
+    expect(screen.queryByLabelText('Venue')).not.toBeInTheDocument()
+    expect(where.getByText('Gensan Main')).toBeInTheDocument()
+    expect(where.getByText('12 Pioneer Ave, General Santos City')).toBeInTheDocument()
+    expect(where.getByRole('link', { name: /Get directions/ })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/dir/?api=1&destination=6.116,125.171',
+    )
+    const summary = within(await screen.findByRole('complementary', { name: 'Your booking' }))
+    expect(summary.getByText('Location')).toBeInTheDocument()
+    expect(summary.getByText('12 Pioneer Ave, General Santos City')).toBeInTheDocument()
+
+    await openCheckout(user)
+    expect(screen.getByText('Gensan Main')).toBeInTheDocument()
+    expect(screen.getByText('12 Pioneer Ave, General Santos City')).toBeInTheDocument()
+  })
+
+  it('shows only the name, with no directions, for a location with no address or map pin', async () => {
+    apiMock.publicClubDetail.mockResolvedValue({
+      ...davaoDetail,
+      venues: [{ ...davaoDetail.venues[0], address: null, city: null, latitude: null, longitude: null }],
+    })
+    renderClub()
+
+    const where = within(await screen.findByRole('region', { name: 'Location' }))
+    expect(where.getByText('Davao Main')).toBeInTheDocument()
+    expect(where.queryByRole('link', { name: /Get directions/ })).not.toBeInTheDocument()
   })
 })

@@ -245,14 +245,18 @@ function Policy({ title, text }: { title: string; text: string | null }) {
   )
 }
 
+/** Shown on every club page: bookings on bRineLy are final at every club. */
+export const NO_REFUNDS_LINE = "Bookings made on bRineLy can't be cancelled or refunded."
+
 /** House rules, cancellation and refunds, and terms: closed until tapped, so the page stays short. */
 export function ClubPoliciesCard({ profile, index }: { profile: PublicClubProfile; index: number }) {
-  if (!profile.house_rules && !profile.cancellation_policy && !profile.terms) return null
+  // The no-refund rule is the same at every club, so it shows even when the club wrote nothing.
+  const cancellation = [NO_REFUNDS_LINE, profile.cancellation_policy?.trim()].filter(Boolean).join('\n\n')
   return (
     <Card id="club-policies" title="Rules and terms" index={index}>
       <div className="space-y-2">
         <Policy title="House rules" text={profile.house_rules} />
-        <Policy title="Cancellation and refunds" text={profile.cancellation_policy} />
+        <Policy title="Cancellation and refunds" text={cancellation} />
         <Policy title="Terms and conditions" text={profile.terms} />
       </div>
     </Card>

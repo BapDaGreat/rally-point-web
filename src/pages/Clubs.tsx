@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { PublicFrame as Frame } from '../components/PublicFrame'
-import { ClubCard, ClubCardsLoading } from '../components/ClubCard'
+import { ClubCard, ClubCardsLoading, FeaturedClubCard } from '../components/ClubCard'
 import { ClubImage } from '../components/ClubImage'
 import { OwnersStrip } from '../components/OwnersStrip'
 import { FiltersButton } from '../components/FiltersButton'
@@ -181,7 +181,6 @@ function hasCourtType(club: PublicClubListing, type: CourtType) {
  */
 export function ClubDirectory() {
   const [clubs, setClubs] = useState<PublicClubListing[] | null>(null)
-  const [featuredClub, setFeaturedClub] = useState<PublicClubDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   // Phones only: whether the city and court type filters show under the search.
@@ -225,17 +224,6 @@ export function ClubDirectory() {
       .catch((e) => {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load clubs')
       })
-    if (typeof api.publicClubDetail === 'function') {
-      api.publicClubDetail(DEFAULT_CLUB_SLUG)
-        .then((detail) => {
-          if (!cancelled && detail?.slug === DEFAULT_CLUB_SLUG) {
-            setFeaturedClub(detail)
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setFeaturedClub(null)
-        })
-    }
     return () => { cancelled = true }
   }, [reloadKey])
 
@@ -244,6 +232,8 @@ export function ClubDirectory() {
     [clubs],
   )
   const orderedClubs = useMemo(() => (clubs ? clubs.slice().sort(byDefaultThenName) : []), [clubs])
+  // The featured club comes from the list itself, so it costs no extra request. It stays in the list below too.
+  const featuredClub = useMemo(() => (clubs ?? []).find((club) => club.slug === DEFAULT_CLUB_SLUG) ?? null, [clubs])
   // The type choice appears once any club has said which of its courts are indoor or outdoor
   // (or a shared link already picked one, so it can be changed back).
   const showTypeFilter = Boolean(courtType) || (clubs ?? []).some((club) => club.indoor_courts > 0 || club.outdoor_courts > 0)
@@ -334,50 +324,7 @@ export function ClubDirectory() {
         </section>
       ) : null}
 
-      {!query.trim() && !city && !courtType && featuredClub ? (
-        <section
-          aria-label={`${featuredClub.name} court environment`}
-          className="card p-4 space-y-3 sm:p-5"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="text-caption font-semibold text-brand-800">Featured court environment</p>
-              <h2 className="text-heading-3 font-semibold text-ink">{featuredClub.name}</h2>
-              {featuredClub.city ? (
-                <p className="text-caption text-ink-muted">{featuredClub.city}</p>
-              ) : null}
-            </div>
-            <Link
-              to={`/clubs/${featuredClub.slug}`}
-              className="btn-outline min-h-[38px] px-3 py-1.5 text-caption"
-            >
-              Full club profile
-            </Link>
-          </div>
-          <div className="space-y-3">
-            {featuredClub.venues.map((venue) => (
-              <div key={venue.id} className="space-y-2">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-body font-semibold text-ink">{venue.name}</p>
-                  <p className="text-caption text-ink-muted">
-                    Choose a court to select date, time, and payment
-                  </p>
-                </div>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {venue.courts.map((court) => (
-                    <CourtCard
-                      key={court.id}
-                      clubSlug={featuredClub.slug}
-                      venueId={venue.id}
-                      court={court}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {!filtering && featuredClub ? <FeaturedClubCard club={featuredClub} /> : null}
 
       {!clubs && !error ? <ClubCardsLoading /> : null}
 

@@ -14,7 +14,7 @@ export const helpFaqs = [
   {
     question: 'Can I cancel or change a booking?',
     answer:
-      'Please contact the club as soon as possible. Staff will check the booking status and available options.',
+      'Bookings made on bRineLy are final: they cannot be cancelled or refunded. If something comes up, contact the club as soon as possible.',
   },
   {
     question: 'How do I renew my membership?',

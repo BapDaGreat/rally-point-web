@@ -237,8 +237,9 @@ export function AdminProfile() {
               <SectionTitle id="profile-rules" hint="Players can open these on your club page before they book.">Rules and terms</SectionTitle>
               <TextArea id="profile-house-rules" label="House rules" value={fields.house_rules} onChange={set('house_rules')} max={3000} rows={5}
                 placeholder="Example: Wear non-marking shoes. Arrive 10 minutes early. No food on the courts." />
-              <TextArea id="profile-cancellation" label="Cancellation and refunds" value={fields.cancellation_policy} onChange={set('cancellation_policy')} max={2000} rows={4}
-                placeholder="Example: Cancel at least 24 hours ahead for a full refund." />
+              <TextArea id="profile-cancellation" label="Cancellation notes" value={fields.cancellation_policy} onChange={set('cancellation_policy')} max={2000} rows={4}
+                hint="Bookings made on bRineLy can't be cancelled or refunded. Use this for anything else players should know, like rain or late arrival."
+                placeholder="Example: If rain stops play on an outdoor court, talk to the desk about another time." />
               <TextArea id="profile-terms" label="Terms and conditions" value={fields.terms} onChange={set('terms')} max={6000} rows={6} />
               <SaveButton busy={busy} name="rules">Save rules and terms</SaveButton>
             </form>

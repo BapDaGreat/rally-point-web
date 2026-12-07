@@ -34,6 +34,58 @@ export function ClubCard({ club, lazy = true }: { club: PublicClubListing; lazy?
   )
 }
 
+/**
+ * The one featured club above the Find a court list: the same facts as its club card, in one short
+ * highlighted card with a way straight into booking and a way to the club page.
+ */
+export function FeaturedClubCard({ club }: { club: PublicClubListing }) {
+  const rates = rateLines(club.min_rate, club.min_member_rate)
+  const types = club.court_count === 0 ? null : courtTypeCounts(club.indoor_courts, club.outdoor_courts)
+  return (
+    <section
+      aria-label={`Featured club: ${club.name}`}
+      className="card space-y-3 border-2 border-brand-500 p-4 sm:p-5"
+    >
+      <p className="text-caption font-semibold text-brand-800">Featured club</p>
+      <div className="flex items-start gap-3 sm:gap-4">
+        <ClubImage
+          photos={[club.cover_photo]}
+          seed={club.slug}
+          alt={`Photo of ${club.name}`}
+          className="block aspect-square w-24 shrink-0 overflow-hidden rounded-[10px] sm:aspect-[16/9] sm:w-48"
+          sizes="(min-width: 640px) 12rem, 6rem"
+          lazy={false}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="text-title font-semibold text-ink">{club.name}</h2>
+          {club.cities.length ? <p className="text-body text-muted">{club.cities.join(' · ')}</p> : null}
+          <p className="text-body text-muted">
+            {club.court_count === 0
+              ? 'Courts coming soon'
+              : `${plural(club.venue_count, 'location')} · ${plural(club.court_count, 'court')}`}
+          </p>
+          {types ? <p className="text-body text-muted">{types}</p> : null}
+          <p className="mt-1 text-body font-semibold text-brand-700">{rates.regular}</p>
+          {rates.member ? <p className="text-body font-semibold text-brand-700">{rates.member}</p> : null}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+        {club.court_count > 0 ? (
+          <Link to={`/clubs/${club.slug}/book`} className="btn-primary sm:w-auto! sm:px-6">
+            Book a court
+          </Link>
+        ) : null}
+        <Link
+          to={`/clubs/${club.slug}`}
+          className={`btn-secondary sm:w-auto! sm:px-6 ${club.court_count > 0 ? '' : 'col-span-2'}`}
+        >
+          See club
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 /** Card-shaped placeholders in the same grid as the club list, so nothing jumps when clubs arrive. */
 export function ClubCardsLoading({ count = 3 }: { count?: number }) {
   return (
