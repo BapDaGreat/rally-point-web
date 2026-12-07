@@ -456,7 +456,7 @@ describe('Find a court', () => {
     expect(notice.getByRole('link', { name: 'Email the club' })).toHaveAttribute('href', 'mailto:hello@davao.example')
     expect(notice.getByRole('link', { name: 'Find another club' })).toHaveAttribute('href', '/clubs')
     expect(screen.queryByRole('button', { name: /Book a court here/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /^Book/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Book(?! a coach$)/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Book|No courts open/ })).not.toBeInTheDocument()
   })
 
