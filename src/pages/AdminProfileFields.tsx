@@ -57,7 +57,7 @@ export function TextField({
 }
 
 export function TextArea({
-  id, label, value, onChange, max, rows = 4, placeholder,
+  id, label, value, onChange, max, rows = 4, placeholder, hint,
 }: {
   id: string
   label: string
@@ -66,11 +66,14 @@ export function TextArea({
   max: number
   rows?: number
   placeholder?: string
+  /** A short line under the label, read out with the field. */
+  hint?: string
 }) {
   const length = (value ?? '').length
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
+      {hint ? <p id={`${id}-hint`} className="mb-1 text-xs text-slate-500">{hint}</p> : null}
       <textarea
         id={id}
         className="input"
@@ -79,7 +82,7 @@ export function TextArea({
         onChange={(event) => onChange(event.target.value)}
         maxLength={max}
         placeholder={placeholder}
-        aria-describedby={`${id}-count`}
+        aria-describedby={hint ? `${id}-hint ${id}-count` : `${id}-count`}
       />
       <p id={`${id}-count`} className="mt-1 text-xs text-slate-500">{length.toLocaleString()} of {max.toLocaleString()} characters</p>
     </div>
