@@ -67,7 +67,7 @@ describe('TermsPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of use' })).toBeInTheDocument()
     expect(screen.getByText('For bRineLy booking portal users')).toBeInTheDocument()
-    expect(screen.getByText('Last updated: November 28, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: December 7, 2026')).toBeInTheDocument()
     for (const title of sectionTitles) {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument()
     }
