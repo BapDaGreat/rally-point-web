@@ -124,7 +124,7 @@ function CoachesLoading() {
 }
 
 /**
- * Rent a coach: active coaches and open future lesson times across every active club.
+ * Book a coach: active coaches and open future lesson times across every active club.
  * Open to visitors; requesting a time requires signing in as a player (joining that club
  * as a player if needed, with no membership granted).
  */
@@ -285,7 +285,7 @@ export function PublicCoachesPage() {
     if (busySlot || !isMemberViewer) return
     const membership = clubs.find((item) => item.club_id === coach.club.id)
     if (membership && membership.role !== 'member') {
-      setSubmitError('Only player accounts at this club can request lessons.')
+      setSubmitError('Only player accounts at this club can book lessons.')
       return
     }
 
@@ -335,10 +335,10 @@ export function PublicCoachesPage() {
   }
 
   return (
-    <PublicFrame title="Rent a coach" subtitle="Private and group pickleball lessons at clubs near you.">
+    <PublicFrame title="Book a coach" subtitle="Private and group pickleball lessons at clubs near you.">
       <section className="card space-y-2 p-4">
         <p className="text-body text-ink">
-          Request a lesson time and wait for the coach to accept. This books the coach only, not a court, and no
+          Pick a coach, choose a lesson time and tap Book. The coach confirms your booking. This books the coach only, not a court, and no
           lesson payment is collected in the app.
         </p>
         {isMemberViewer ? (
@@ -561,8 +561,24 @@ export function PublicCoachesPage() {
                   </div>
                 ) : null}
 
+                {matchingSlots.length > 0 ? (
+                  <button
+                    type="button"
+                    className="btn-primary sm:w-auto! sm:px-6"
+                    onClick={() => {
+                      const heading = document.getElementById(`coach-times-${coach.id}`)
+                      heading?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+                      heading?.focus()
+                    }}
+                  >
+                    Book {callName(coach.full_name)}
+                  </button>
+                ) : null}
+
                 <div className="space-y-2 border-t border-line pt-3">
-                  <h3 className="text-subtitle font-semibold text-ink">Available lesson times</h3>
+                  <h3 id={`coach-times-${coach.id}`} tabIndex={-1} className="scroll-mt-24 text-subtitle font-semibold text-ink outline-none">
+                    Available lesson times
+                  </h3>
                   {matchingSlots.length === 0 ? (
                     <p className="text-body text-muted">
                       {coach.accepts_requests
@@ -599,17 +615,17 @@ export function PublicCoachesPage() {
                                 state={{ from: loginFrom }}
                                 className="btn-secondary sm:w-auto! sm:px-5"
                               >
-                                Sign in to request
+                                Sign in to book
                               </Link>
                             ) : isMemberViewer ? (
                               blockedAtClub ? (
                                 <p className="text-body text-muted">
-                                  Only player accounts at this club can request lessons.
+                                  Only player accounts at this club can book lessons.
                                 </p>
                               ) : (
                                 <details className="rounded-[10px] border border-line bg-white p-3">
                                   <summary className="control-feedback flex min-h-12 cursor-pointer items-center justify-between text-body font-semibold text-brand-800">
-                                    Request this time
+                                    Book this time
                                   </summary>
                                   <form className="space-y-3 pt-3" onSubmit={(event) => void requestSlot(event, coach, slot)}>
                                     {slot.lesson_type === 'group' ? (
@@ -657,7 +673,7 @@ export function PublicCoachesPage() {
                                       />
                                     </label>
                                     <button type="submit" className="btn-primary" disabled={busySlot !== null}>
-                                      {busySlot === slot.slot_id ? 'Sending request…' : 'Request coach time'}
+                                      {busySlot === slot.slot_id ? 'Sending booking…' : 'Send booking request'}
                                     </button>
                                   </form>
                                 </details>

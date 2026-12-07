@@ -610,7 +610,7 @@ export interface CoachRequestMessage {
   created_at: string
 }
 
-/** One open future coach lesson slot shown on the public Rent a coach page. */
+/** One open future coach lesson slot shown on the public Book a coach page. */
 export interface PublicCoachSlot {
   slot_id: string
   starts_at: string
@@ -622,7 +622,7 @@ export interface PublicCoachSlot {
   remaining_students: number
 }
 
-/** One active coach across any active club, with open lesson times (public Rent a coach page). */
+/** One active coach across any active club, with open lesson times (public Book a coach page). */
 export interface PublicCoachListing {
   id: string
   full_name: string
