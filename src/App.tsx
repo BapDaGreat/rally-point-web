@@ -32,6 +32,7 @@ import { useEffect } from 'react'
 import { api } from './lib/api'
 import { HelpPage } from './pages/HelpPage'
 import { SuperadminPage } from './pages/Superadmin'
+import { AdminPlatformFee } from './pages/AdminPlatformFee'
 
 import { JoinClubPage } from './pages/JoinClub'
 import {
@@ -165,6 +166,7 @@ function AppRoutes() {
         <Route element={<Protected roles={['admin']} />}>
           <Route path="/admin" element={<AdminHome />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
+          <Route path="/admin/platform-fee" element={<AdminPlatformFee />} />
           <Route path="/admin/members" element={<AdminMembers />} />
           <Route path="/admin/members/new" element={<AdminMemberForm />} />
           <Route path="/admin/members/:id" element={<AdminMemberForm />} />
@@ -187,6 +189,7 @@ function AppRoutes() {
           <Route path="/superadmin/analytics" element={<SuperadminPage section="analytics" />} />
           <Route path="/superadmin/clubs" element={<SuperadminPage section="clubs" />} />
           <Route path="/superadmin/ledger" element={<SuperadminPage section="ledger" />} />
+          <Route path="/superadmin/fees" element={<SuperadminPage section="fees" />} />
           <Route path="/superadmin/bookings" element={<SuperadminPage section="bookings" />} />
           <Route path="/superadmin/requests" element={<SuperadminPage section="requests" />} />
           {/* Platform FAQs and contacts only; Help loads no club data for superadmins. */}

@@ -1,3 +1,5 @@
+import type { DemoFeeBill, DemoFeePayment, DemoFeeReminder } from './platformFees'
+import type { PlatformFeePayTo } from '../../types'
 import type { Booking, CheckIn, Club, ClubAccount, ClubAddon, ClubCoach, CoachBookingRequest, CoachBookingSlot, CoachRequestMessage, ClubGalleryPhoto, ClubPaymentMethod, ClubProfileFields, ClubStaffRole, Court, CourtSession, MatchFormat, MatchSide, Member, MembershipRequestStatus, MembershipType, Notification, OpenPlaySession, OpenPlaySignup, OwnerCallRequest, Profile, Reminder, StaffVenueGrant, SupportInquiry, TournamentFormat, TournamentMatchStatus, TournamentStatus, Transaction, Venue, WalkIn } from '../../types'
 
 /** Platform role, granted by trusted provisioning only. */
@@ -116,6 +118,11 @@ export interface DemoDB {
   clubTournamentTeams?: DemoTournamentTeam[]
   clubTournamentMatches?: DemoTournamentMatch[]
   clubTournamentScorers?: DemoTournamentScorer[]
+  /** Weekly platform fee bills (mirrors public.platform_fee_*). Optional so older browser data still loads. */
+  feeBills?: DemoFeeBill[]
+  feePayments?: DemoFeePayment[]
+  feeReminders?: DemoFeeReminder[]
+  feePayTo?: PlatformFeePayTo
   sessionUserId: string | null
 }
 

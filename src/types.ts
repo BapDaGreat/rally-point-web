@@ -1376,6 +1376,93 @@ export function localRangeISO(dateYmd: string, startHour: number, hours: number)
   return { start_at: start.toISOString(), end_at: end.toISOString() }
 }
 
+// ---- Platform fee weekly bills (migration 20261211090000) ----
+
+/** Unpaid, a payment reference waiting for Brinely, Paid (week closed), or closed with nothing owed. */
+export type PlatformFeeBillStatus = 'unpaid' | 'payment_sent' | 'paid' | 'waived'
+export type PlatformFeePaymentStatus = 'pending' | 'approved' | 'rejected' | 'voided'
+
+/** One club's weekly platform fee bill (Monday to Sunday, Philippine time, due the Saturday after). */
+export interface PlatformFeeBill {
+  id: string
+  week_start: string
+  week_end: string
+  due_on: string
+  amount: number
+  booking_count: number
+  status: PlatformFeeBillStatus
+  is_closed: boolean
+  closed_at: string | null
+  close_reason: string | null
+  is_overdue: boolean
+  payment_id: string | null
+  payment_status: PlatformFeePaymentStatus | null
+  payment_reference: string | null
+  payment_submitted_at: string | null
+  payment_decision_reason: string | null
+}
+
+/** A bill as the superadmin sees it, with its club. */
+export interface PlatformFeeBillRow extends PlatformFeeBill {
+  club_id: string
+  club_name: string
+  payment_note: string | null
+}
+
+/** This week so far: not billed until the week ends. */
+export interface PlatformFeeWeek {
+  week_start: string
+  week_end: string
+  due_on: string
+  amount: number
+  booking_count: number
+}
+
+/** Where clubs pay Brinely. Empty until the client gives the account and QR. */
+export interface PlatformFeePayTo {
+  pay_to_method: string | null
+  pay_to_name: string | null
+  pay_to_account: string | null
+  qr_image_url: string | null
+  instructions: string | null
+  updated_at: string | null
+}
+
+export type PlatformFeePayToInput = Omit<PlatformFeePayTo, 'updated_at'>
+
+/** The club admins' own reminder: Monday (1) to Saturday (6), an hour in Philippine time, and a note. */
+export interface PlatformFeeReminder {
+  weekday: number
+  hour: number
+  note: string | null
+}
+
+export const PLATFORM_FEE_STATUS_LABEL: Record<PlatformFeeBillStatus, string> = {
+  unpaid: 'Unpaid',
+  payment_sent: 'Payment sent',
+  paid: 'Paid',
+  waived: 'Closed, nothing owed',
+}
+
+export const WEEKDAY_LABEL = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+/** "Nov 30 to Dec 6, 2026" for a bill's week (dates are Philippine calendar days). */
+export function feeWeekLabel(weekStart: string, weekEnd: string) {
+  const fmt = (ymd: string, withYear: boolean) => {
+    const [y, m, d] = ymd.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-PH', {
+      month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC',
+    })
+  }
+  return `${fmt(weekStart, false)} to ${fmt(weekEnd, true)}`
+}
+
+/** "Sat, Dec 12" for a due date. */
+export function feeDueLabel(dueOn: string) {
+  const [y, m, d] = dueOn.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+
 /*
  * Club admins (their club) and the Brinely superadmin (any club) manage bookings:
  * 20261211100000_club_confirm_72h_admin_bookings.sql (club_manage_* functions).

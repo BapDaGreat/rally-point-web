@@ -612,10 +612,15 @@ export function StaffCourts() {
   }
 
   async function end(sessionId: string) {
-    await api.endSession(sessionId)
-    setMsg('Session ended')
-    await reload()
-    setTimeout(() => setMsg(null), 2000)
+    try {
+      await api.endSession(sessionId)
+      setMsg('Session ended')
+      await reload()
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Failed')
+    } finally {
+      setTimeout(() => setMsg(null), 2500)
+    }
   }
 
   const [wiName, setWiName] = useState('')

@@ -362,17 +362,27 @@ export function AdminOps() {
   }
 
   async function extend(sessionId: string) {
-    await api.extendSession(sessionId, 1, user?.id)
-    setMsg('Extended +1 hour')
-    await reload()
-    setTimeout(() => setMsg(null), 2000)
+    try {
+      await api.extendSession(sessionId, 1, user?.id)
+      setMsg('Extended +1 hour')
+      await reload()
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Failed')
+    } finally {
+      setTimeout(() => setMsg(null), 2500)
+    }
   }
 
   async function end(sessionId: string) {
-    await api.endSession(sessionId)
-    setMsg('Session ended')
-    await reload()
-    setTimeout(() => setMsg(null), 2000)
+    try {
+      await api.endSession(sessionId)
+      setMsg('Session ended')
+      await reload()
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Failed')
+    } finally {
+      setTimeout(() => setMsg(null), 2500)
+    }
   }
 
   async function walkIn(e: FormEvent) {

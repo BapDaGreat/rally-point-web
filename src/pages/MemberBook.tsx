@@ -1398,7 +1398,7 @@ export function MemberBook() {
 
   // The log-in sheet repeats what the visitor picked, so they do not lose track mid-booking.
   const loginSummary = selectionOk && startHour != null && selectedCourt
-    ? `${selectedCourt.court.name} · ${dateLabel} · ${hourLabel(startHour)}–${hourLabel(startHour + hours)} · ${peso(total)}`
+    ? `${selectedCourt.court.name}${selectedVenue ? ` · ${selectedVenue.name}` : ''} · ${dateLabel} · ${hourLabel(startHour)}–${hourLabel(startHour + hours)} · ${peso(total)}`
     : undefined
   const backToClub = routeClubSlug && step === 'pick' && !clubMissing ? (
     <Link
@@ -1444,7 +1444,7 @@ export function MemberBook() {
       {step === 'done' && confirmed ? (() => {
         const confirmedFees = bookingFeeBreakdown(confirmed)
         return (
-        <section className="enter-rise card p-5 space-y-3">
+        <section className="enter-rise card mx-auto w-full max-w-2xl p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-brand-700">
               <CheckCircle2 size={22} aria-hidden />
@@ -1506,7 +1506,7 @@ export function MemberBook() {
       {step === 'pay' && pending ? (() => {
         const pendingFees = bookingFeeBreakdown(pending)
         return (
-        <section className="enter-rise card max-w-2xl p-4 space-y-4">
+        <section className="enter-rise card mx-auto w-full max-w-2xl p-4 space-y-4">
           {confirmLeave ? (
             <div role="group" aria-labelledby="leave-checkout-question" className="notice notice-warn space-y-3">
               <p id="leave-checkout-question" className="text-body font-semibold text-ink">
@@ -1643,7 +1643,7 @@ export function MemberBook() {
       {step === 'waiting' && pending ? (() => {
         const waitingFees = bookingFeeBreakdown(pending)
         return (
-        <section className="enter-rise card p-4 space-y-4">
+        <section className="enter-rise card mx-auto w-full max-w-2xl p-4 space-y-4">
           <div className="flex items-center gap-2 text-brand-800">
             <Hourglass size={22} aria-hidden />
             <h2 ref={stepHeading} tabIndex={-1} className="outline-none font-extrabold text-lg">Waiting for the club to confirm</h2>
@@ -2042,12 +2042,12 @@ export function MemberBook() {
                             {busy ? 'Holding slot…' : selectionOk ? `${continueLabel} · ${peso(total)}` : continueLabel}
                           </button>
                           {pickHint ? (
-                            <p id="book-pick-hint" className="px-1 text-body font-semibold text-ink">{pickHint}</p>
+                            <p id="book-pick-hint" className="text-body font-semibold text-ink">{pickHint}</p>
                           ) : null}
                         </>
                       ) : null}
                       {!user ? (
-                        <p className="px-1 text-sm text-muted">
+                        <p className="text-sm text-muted">
                           You log in before you pay. The {BOOKING_HOLD_MINUTES} minutes to pay start after that.
                         </p>
                       ) : null}
@@ -2122,6 +2122,7 @@ export function MemberBook() {
                 const isBooked = b.status === 'confirmed'
                 const ref = b.payment_reference ?? b.payment_ref
                 const rowFees = bookingFeeBreakdown(b)
+                const rowVenue = venueOf(b)
                 const tone = isBooked
                   ? 'pill-ok'
                   : state === 'holding' || state === 'awaiting_confirmation'
@@ -2130,9 +2131,15 @@ export function MemberBook() {
                 return (
                   <div key={b.id} className="list-row flex-wrap gap-2">
                     <div className="min-w-0 flex-1">
-                      <p id={titleId} className="font-semibold text-sm truncate">
+                      <p id={titleId} className="font-semibold text-sm break-words">
                         {b.court?.name ?? 'Court'} · {fmtDateTime(b.start_at)} – {fmtTime(b.end_at)}
                       </p>
+                      {rowVenue ? (
+                        <p className="mt-0.5 text-sm text-muted break-words">
+                          {rowVenue.name}
+                          {placeLine(rowVenue) ? ` · ${placeLine(rowVenue)}` : ''}
+                        </p>
+                      ) : null}
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                         <span className={`pill ${tone}`}>{bookingStatusWord(b)}</span>
                         <span>{hoursWord(b.hours)}</span>
