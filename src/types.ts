@@ -808,8 +808,35 @@ export function bookingFeeBreakdown(booking: Pick<Booking, 'amount' | 'service_f
 /** Minutes a player has to pay before the hours they picked are released. */
 export const BOOKING_HOLD_MINUTES = 15
 
-/** Minutes the club has to check a GCash payment before the request shows as overdue. */
-export const CONFIRM_PAYMENT_MINUTES = 15
+/**
+ * Hours the club has to check a GCash payment (20261211100000_club_confirm_72h_admin_bookings.sql),
+ * never later than the booking's start. After it the request shows as overdue; it is never
+ * cancelled automatically.
+ */
+export const CONFIRM_PAYMENT_HOURS = 72
+
+/** CONFIRM_PAYMENT_HOURS in minutes. */
+export const CONFIRM_PAYMENT_MINUTES = CONFIRM_PAYMENT_HOURS * 60
+
+/** When the club should have checked a payment sent at `sentAt`: 72 hours later, or the booking's start if sooner. */
+export function clubConfirmDeadline(sentAt: number, startAt?: string | null) {
+  const deadline = sentAt + CONFIRM_PAYMENT_MINUTES * 60000
+  const start = startAt ? new Date(startAt).getTime() : Number.NaN
+  // Mirrors submit_booking_payment: a start already passed does not shorten the club's time.
+  return Number.isFinite(start) && start > sentAt ? Math.min(deadline, start) : deadline
+}
+
+/** How long is left, in words: days and hours, hours and minutes, or minutes. */
+export function timeLeftLabel(ms: number) {
+  if (ms < 60000) return 'less than 1 minute'
+  const minutes = Math.ceil(ms / 60000)
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  if (minutes < 60) return plural(minutes, 'minute')
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return minutes % 60 ? `${plural(hours, 'hour')} ${plural(minutes % 60, 'minute')}` : plural(hours, 'hour')
+  const days = Math.floor(hours / 24)
+  return hours % 24 ? `${plural(days, 'day')} ${plural(hours % 24, 'hour')}` : plural(days, 'day')
+}
 
 /** How many days after today (Philippine time) a player may book online (hold_court_booking). */
 export const BOOKING_WINDOW_DAYS = 30
@@ -1347,4 +1374,91 @@ export function localRangeISO(dateYmd: string, startHour: number, hours: number)
   const start = new Date(Date.UTC(y, m - 1, d, startHour - APP_UTC_OFFSET_HOURS, 0, 0, 0))
   const end = new Date(start.getTime() + hours * 3600000)
   return { start_at: start.toISOString(), end_at: end.toISOString() }
+}
+
+/*
+ * Club admins (their club) and the Brinely superadmin (any club) manage bookings:
+ * 20261211100000_club_confirm_72h_admin_bookings.sql (club_manage_* functions).
+ */
+
+/** A court the club can book, with its location's hours. */
+export interface ManageCourtOption {
+  venue_id: string
+  venue_name: string
+  timezone: string
+  open_hour: number
+  close_hour: number
+  court_id: string
+  court_name: string
+  court_status: CourtStatus
+  hourly_rate: number
+  member_rate: number | null
+}
+
+/** A member found by name or code, without contact details. */
+export interface ManageMemberOption {
+  member_id: string
+  full_name: string
+  member_code: string
+  status: MemberStatus
+}
+
+/** One of the club's bookings, as the manage screen lists it. */
+export interface ManagedBooking {
+  id: string
+  venue_id: string
+  venue_name: string
+  court_id: string
+  court_name: string
+  member_id: string
+  member_name: string | null
+  start_at: string
+  end_at: string
+  hours: number
+  amount: number
+  service_fee: number
+  status: BookingStatus
+  payment_reference: string | null
+  payment_submitted_at: string | null
+  confirm_by: string | null
+  hold_expires_at: string | null
+  checked_in: boolean
+  created_at: string
+}
+
+/** A booking for a customer who called in. */
+export interface ManualBookingInput {
+  club_id: string
+  court_id: string
+  member_id: string
+  /** YYYY-MM-DD, the location's day. */
+  date: string
+  start_hour: number
+  hours: number
+  mark_paid: boolean
+  note?: string | null
+}
+
+/** What a managed booking is waiting for, in the club's words. */
+export function managedBookingState(b: Pick<ManagedBooking, 'status' | 'payment_submitted_at' | 'confirm_by' | 'hold_expires_at'>, now = Date.now()) {
+  if (b.status === 'pending_payment') {
+    if (b.payment_submitted_at) {
+      return b.confirm_by && new Date(b.confirm_by).getTime() <= now ? 'overdue' : 'payment_sent'
+    }
+    if (b.hold_expires_at) return new Date(b.hold_expires_at).getTime() <= now ? 'lapsed' : 'player_paying'
+    return 'unpaid'
+  }
+  return b.status
+}
+
+export const MANAGED_STATE_LABEL: Record<string, string> = {
+  overdue: 'Payment sent · overdue for the club',
+  payment_sent: 'Payment sent · waiting for the club',
+  player_paying: 'Held while the player pays',
+  lapsed: 'Time to pay ran out',
+  unpaid: 'Not paid yet',
+  confirmed: 'Booked',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
+  no_show: 'No show',
 }

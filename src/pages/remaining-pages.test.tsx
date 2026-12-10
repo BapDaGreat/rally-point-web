@@ -205,7 +205,7 @@ function renderClubBooking(path = `/clubs/${davaoClub.slug}/book?venue=${venue.i
     </MemoryRouter>,
   )
 }
-/** The booking once the player has sent their reference: the club now has 15 minutes to check it. */
+/** The booking once the player has sent their reference: the club now has its time (up to 72 hours) to check it. */
 function sentBooking(reference = REFERENCE): Booking {
   return {
     ...booking,
@@ -582,8 +582,8 @@ describe('member booking and pass pages', () => {
       await user.click(screen.getByRole('button', { name: /I.ve paid/ }))
       await screen.findByRole('heading', { name: 'Waiting for the club to confirm' })
 
-      // Past both the 15 minutes to pay and the club's 15 minutes to check.
-      await act(async () => { await vi.advanceTimersByTimeAsync(16 * 60000) })
+      // Past both the 15 minutes to pay and the club's time to check (72 hours, or the start if sooner).
+      await act(async () => { await vi.advanceTimersByTimeAsync(73 * 3600000) })
       expect(screen.getByText('The club is taking longer than usual.')).toBeInTheDocument()
       expect(screen.getByText(/Your hours stay held for you, so you do not need to pay again/)).toBeInTheDocument()
       expect(screen.getByRole('heading', { name: 'Waiting for the club to confirm' })).toBeInTheDocument()

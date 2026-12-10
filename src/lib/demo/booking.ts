@@ -1,6 +1,6 @@
 import type { Booking, BookingStatus, CourtDayAvailability, CourtSession, PaymentMethod } from '../../types'
 import {
-  BOOKING_HOLD_MINUTES, BOOKING_WINDOW_DAYS, CONFIRM_PAYMENT_MINUTES, DEFAULT_BOOKING_FEE, MAX_PAYMENTS_WAITING,
+  BOOKING_HOLD_MINUTES, BOOKING_WINDOW_DAYS, clubConfirmDeadline, DEFAULT_BOOKING_FEE, MAX_PAYMENTS_WAITING,
   courtRateFor, fmtDateTime, localRangeISO, timeSlot, venueHours, ymdLocal,
 } from '../../types'
 import { makePaymentRef } from '../payments'
@@ -265,7 +265,7 @@ export const bookingOperations = {
   /**
    * Mirrors submit_booking_payment: the player says they paid the club's GCash QR and gives
    * the reference number. From then the hold no longer runs out; the club has
-   * CONFIRM_PAYMENT_MINUTES to check it.
+   * CONFIRM_PAYMENT_HOURS (never past the booking's start) to check it. Nothing cancels it.
    */
   submitBookingPayment(opts: { booking_id: string; reference: string }): Booking {
     const db = load()
@@ -300,7 +300,8 @@ export const bookingOperations = {
     const now = Date.now()
     b.payment_reference = reference
     b.payment_submitted_at = new Date(now).toISOString()
-    b.confirm_by = new Date(now + CONFIRM_PAYMENT_MINUTES * 60000).toISOString()
+    // Mirrors 20261211100000: 72 hours for the club, but never later than the booking's start.
+    b.confirm_by = new Date(clubConfirmDeadline(now, b.start_at)).toISOString()
     b.payment_method = 'gcash'
     save(db)
     return hydrateBooking(db, b)

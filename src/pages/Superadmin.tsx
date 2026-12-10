@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { SuperadminBookings } from './SuperadminBookings'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Building2,
@@ -40,7 +41,7 @@ import type {
 } from '../types'
 import { DEFAULT_BOOKING_FEE, fmtDate, fmtDateTime, fmtTime, peso } from '../types'
 
-export type SuperadminSection = 'overview' | 'analytics' | 'clubs' | 'ledger' | 'requests'
+export type SuperadminSection = 'overview' | 'analytics' | 'clubs' | 'ledger' | 'bookings' | 'requests'
 
 type Notice = { tone: 'ok' | 'error'; text: string } | null
 
@@ -61,6 +62,7 @@ const sectionTitle: Record<SuperadminSection, string> = {
   analytics: 'Platform analytics',
   clubs: 'Clubs',
   ledger: 'Fee ledger',
+  bookings: 'Club bookings',
   requests: 'Owner requests',
 }
 
@@ -185,6 +187,8 @@ export function SuperadminPage({ section = 'overview' }: { section?: SuperadminS
 
         {section === 'analytics' ? (
           <PlatformAnalyticsView key={refreshKey} />
+        ) : section === 'bookings' ? (
+          <SuperadminBookings key={refreshKey} />
         ) : loading ? (
           section === 'overview' ? (
             <OverviewLoading />

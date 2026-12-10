@@ -84,6 +84,7 @@ const superadminTabs: NavTab[] = [
   { to: '/superadmin/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/superadmin/clubs', label: 'Clubs', icon: Building2 },
   { to: '/superadmin/ledger', label: 'Ledger', icon: Coins },
+  { to: '/superadmin/bookings', label: 'Bookings', icon: CalendarDays, sideOnly: true },
   { to: '/superadmin/requests', label: 'Requests', icon: PhoneCall },
   { to: '/superadmin/help', label: 'Help', icon: HelpCircle },
 ]

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ManageBookings } from '../components/ManageBookings'
 import { MembershipRequests } from '../components/MembershipRequests'
 import { PaymentConfirmations } from '../components/PaymentConfirmations'
 import { AppHeader, AppShell, SignOutButton } from '../components/Shell'
@@ -6,6 +7,7 @@ import { LoadingShapes, SkeletonLine } from '../components/Skeleton'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { isDemoMode } from '../lib/supabase'
+import { getActiveClubId } from '../lib/clubContext'
 import type { Booking, Role, Venue } from '../types'
 import { bookingFeeBreakdown, checkoutState, fmtDateTime, fmtTime, peso } from '../types'
 
@@ -58,6 +60,7 @@ export function BookingsDesk({ role }: { role: 'staff' | 'admin' }) {
   const error = (venueError?.role === role ? venueError.message : null) ?? currentResult?.error
   const loading = !error && (!currentSelection || (venueId !== '' && !currentResult))
   const rows = currentResult?.rows ?? []
+  const clubId = getActiveClubId()
 
   useEffect(() => {
     let active = true
@@ -119,6 +122,8 @@ export function BookingsDesk({ role }: { role: 'staff' | 'admin' }) {
         ) : null}
         {/* Club-wide, not per venue: players ask the club for a membership, and the desk approves once they have paid. */}
         <MembershipRequests staffId={user?.id} />
+        {/* Admins only: phone bookings, mark paid, change and cancel (the database checks the role). */}
+        {role === 'admin' && clubId ? <ManageBookings clubId={clubId} mode="admin" /> : null}
         {loading ? (
           <BookingsLoading />
         ) : error ? (
