@@ -851,7 +851,7 @@ export const api = {
       p_guest_name: opts.guest_name ?? null,
       p_hours: opts.hours,
     })
-    if (rpcError) throw rpcError
+    if (rpcError) throw deskError(rpcError)
     return rpcData as CourtSession
   },
 
@@ -861,7 +861,7 @@ export const api = {
       p_session_id: sessionId,
       p_member_id: memberId,
     })
-    if (rpcError) throw rpcError
+    if (rpcError) throw deskError(rpcError)
     return rpcData as CourtSession
   },
 
@@ -871,14 +871,14 @@ export const api = {
       p_session_id: sessionId,
       p_hours: hours,
     })
-    if (rpcError) throw rpcError
+    if (rpcError) throw deskError(rpcError)
     return rpcData as CourtSession
   },
 
   async endSession(sessionId: string) {
     if (isDemoMode) return demoStore.endSession(sessionId)
     const { data: rpcData, error: rpcError } = await supabase!.rpc('end_desk_session', { p_session_id: sessionId })
-    if (rpcError) throw rpcError
+    if (rpcError) throw deskError(rpcError)
     return rpcData as CourtSession
   },
 
@@ -2943,6 +2943,28 @@ function checkoutError(error: unknown, unavailable = CHECKOUT_UNAVAILABLE): Erro
     return new Error('Could not reach bRineLy. Check your connection and try again.')
   }
   return new Error(text || 'Something went wrong. Please try again.')
+}
+
+const DESK_UNAVAILABLE = 'Court rentals at the desk are not available yet. Please try again later.'
+
+/**
+ * A desk answer (rent, add member, extend, end) as an Error a screen can show. The desk
+ * functions raise messages written for staff, so those are kept. While a function is still
+ * paused (execute revoked) or not on this database yet, staff see a plain "not available yet".
+ */
+export function deskError(error: unknown): Error {
+  if (error instanceof Error) return error
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown }
+  const text = typeof message === 'string' ? message.trim() : ''
+  if (isMissingFunction(error) || (code === '42501' && /permission denied for function/i.test(text))) {
+    return Object.assign(new Error(DESK_UNAVAILABLE), { code })
+  }
+  // The court_allocations no-overlap rule, if it ever reaches the screen unmapped.
+  if (code === '23P01' && !text) return Object.assign(new Error('That court is already booked for part of that time.'), { code })
+  if (/failed to fetch|networkerror|load failed/i.test(text)) {
+    return new Error('Could not reach bRineLy. Check your connection and try again.')
+  }
+  return Object.assign(new Error(text || 'Something went wrong. Please try again.'), typeof code === 'string' ? { code } : {})
 }
 
 /**
