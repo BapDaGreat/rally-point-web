@@ -433,6 +433,8 @@ describe('member booking and pass pages', () => {
       await user.click(screen.getByRole('button', { name: /Continue/ }))
       expect(await screen.findByText('Checkout')).toBeInTheDocument()
       expect(apiMock.createBooking).toHaveBeenCalledWith(expect.objectContaining({ user_id: memberUser.id }))
+      // On a wide screen the Pay card sits centred under the steps, not in the left half with an empty column beside it.
+      expect(screen.getByText('Checkout').closest('section')).toHaveClass('mx-auto', 'max-w-2xl')
 
       // The club's own QR code, account and number, with plain steps and itemized fees.
       expect(screen.getByRole('img', { name: 'GCash QR code to pay Rally Point Gensan' })).toHaveAttribute('src', gcash.qr_url)
@@ -458,6 +460,7 @@ describe('member booking and pass pages', () => {
       expect(await screen.findByRole('heading', { name: 'Waiting for the club to confirm' })).toBeInTheDocument()
       expect(screen.getByText(REFERENCE)).toBeInTheDocument()
       expect(screen.getByRole('timer', { name: /left for the club to confirm/ })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Waiting for the club to confirm' }).closest('section')).toHaveClass('mx-auto', 'max-w-2xl')
       // The time to pay has stopped, and there is no going back once the payment is sent.
       expect(screen.queryByText('Time left to pay')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /Change time/ })).not.toBeInTheDocument()
@@ -470,6 +473,7 @@ describe('member booking and pass pages', () => {
       apiMock.myBooking.mockResolvedValue({ ...booking, payment_ref: null, payment_reference: REFERENCE })
       await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
       expect(await screen.findByText('Booking confirmed')).toBeInTheDocument()
+      expect(screen.getByText('Booking confirmed').closest('section')).toHaveClass('mx-auto', 'max-w-2xl')
       expect(screen.getByText('Total paid')).toBeInTheDocument()
       expect(screen.getByText('Php 515.00', { selector: 'dd' })).toHaveClass('text-ok')
       expect(screen.queryByText(/Super Admin earns/i)).not.toBeInTheDocument()
@@ -860,7 +864,10 @@ describe('member booking and pass pages', () => {
     expect(apiMock.availability).not.toHaveBeenCalled()
     expect(apiMock.memberForUser).not.toHaveBeenCalled()
     expect(apiMock.checkoutPaymentMethods).not.toHaveBeenCalled()
-    expect(screen.getByText('You log in before you pay. The 15 minutes to pay start after that.')).toBeInTheDocument()
+    const logInNote = screen.getByText('You log in before you pay. The 15 minutes to pay start after that.')
+    expect(logInNote).toBeInTheDocument()
+    // Lines up with the text above it in the summary (no extra 4px indent).
+    expect(logInNote).not.toHaveClass('px-1')
 
     await user.click(screen.getByRole('button', { name: /Continue/ }))
     const dialog = await screen.findByRole('dialog', { name: /^Log in to book/ })

@@ -1434,7 +1434,7 @@ export function MemberBook() {
       {step === 'done' && confirmed ? (() => {
         const confirmedFees = bookingFeeBreakdown(confirmed)
         return (
-        <section className="enter-rise card p-5 space-y-3">
+        <section className="enter-rise card mx-auto w-full max-w-2xl p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-brand-700">
               <CheckCircle2 size={22} aria-hidden />
@@ -1496,7 +1496,7 @@ export function MemberBook() {
       {step === 'pay' && pending ? (() => {
         const pendingFees = bookingFeeBreakdown(pending)
         return (
-        <section className="enter-rise card max-w-2xl p-4 space-y-4">
+        <section className="enter-rise card mx-auto w-full max-w-2xl p-4 space-y-4">
           {confirmLeave ? (
             <div role="group" aria-labelledby="leave-checkout-question" className="notice notice-warn space-y-3">
               <p id="leave-checkout-question" className="text-body font-semibold text-ink">
@@ -1633,7 +1633,7 @@ export function MemberBook() {
       {step === 'waiting' && pending ? (() => {
         const waitingFees = bookingFeeBreakdown(pending)
         return (
-        <section className="enter-rise card p-4 space-y-4">
+        <section className="enter-rise card mx-auto w-full max-w-2xl p-4 space-y-4">
           <div className="flex items-center gap-2 text-brand-800">
             <Hourglass size={22} aria-hidden />
             <h2 ref={stepHeading} tabIndex={-1} className="outline-none font-extrabold text-lg">Waiting for the club to confirm</h2>
@@ -2032,12 +2032,12 @@ export function MemberBook() {
                             {busy ? 'Holding slot…' : selectionOk ? `${continueLabel} · ${peso(total)}` : continueLabel}
                           </button>
                           {pickHint ? (
-                            <p id="book-pick-hint" className="px-1 text-body font-semibold text-ink">{pickHint}</p>
+                            <p id="book-pick-hint" className="text-body font-semibold text-ink">{pickHint}</p>
                           ) : null}
                         </>
                       ) : null}
                       {!user ? (
-                        <p className="px-1 text-sm text-muted">
+                        <p className="text-sm text-muted">
                           You log in before you pay. The {BOOKING_HOLD_MINUTES} minutes to pay start after that.
                         </p>
                       ) : null}
