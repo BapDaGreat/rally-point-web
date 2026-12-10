@@ -70,7 +70,8 @@ describe('demo GCash checkout (mirrors the member_gcash_checkout functions)', ()
     expect(sent).toMatchObject({ status: 'pending_payment', payment_method: 'gcash', payment_reference: '1234567890123' })
     expect(checkoutState(sent)).toBe('awaiting_confirmation')
     const confirmWithin = new Date(sent.confirm_by ?? 0).getTime() - new Date(sent.payment_submitted_at ?? 0).getTime()
-    expect(confirmWithin).toBe(CONFIRM_PAYMENT_MINUTES * 60000)
+    // 72 hours for the club, but never past the booking's start.
+    expect(confirmWithin).toBe(Math.min(CONFIRM_PAYMENT_MINUTES * 60000, new Date(sent.start_at).getTime() - new Date(sent.payment_submitted_at ?? 0).getTime()))
     expect(new Date(sent.payment_submitted_at ?? 0).getTime()).toBeGreaterThanOrEqual(sentAt)
     expect(demoStore.myBooking(held.id)?.payment_reference).toBe('1234567890123')
 

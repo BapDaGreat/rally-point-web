@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Clock, Loader2, RefreshCw, XCircle } from 
 import { LoadingShapes, SkeletonLine } from './Skeleton'
 import { api } from '../lib/api'
 import type { Booking } from '../types'
-import { bookingFeeBreakdown, CONFIRM_PAYMENT_MINUTES, fmtDate, fmtTime, peso } from '../types'
+import { bookingFeeBreakdown, clubConfirmDeadline, CONFIRM_PAYMENT_HOURS, fmtDate, fmtTime, peso, timeLeftLabel } from '../types'
 
 /** How often the list asks for new payments while it is open. */
 const REFRESH_MS = 20000
@@ -18,7 +18,7 @@ const SAVE_FAILED = 'Could not save that. Check your connection and try again.'
 /** When the club should have checked this payment, or null when the request has no time. */
 function confirmDeadline(booking: Booking): number | null {
   if (booking.confirm_by) return new Date(booking.confirm_by).getTime()
-  if (booking.payment_submitted_at) return new Date(booking.payment_submitted_at).getTime() + CONFIRM_PAYMENT_MINUTES * 60000
+  if (booking.payment_submitted_at) return clubConfirmDeadline(new Date(booking.payment_submitted_at).getTime(), booking.start_at)
   return null
 }
 
@@ -27,9 +27,8 @@ function byDeadline(a: Booking, b: Booking) {
 }
 
 function timeLeftWords(ms: number) {
-  if (ms < 60000) return 'Less than 1 minute left to confirm'
-  const minutes = Math.ceil(ms / 60000)
-  return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left to confirm`
+  const left = timeLeftLabel(ms)
+  return `${left.charAt(0).toUpperCase()}${left.slice(1)} left to confirm`
 }
 
 function describe(booking: Booking) {
@@ -238,7 +237,8 @@ export function PaymentConfirmations({ venueId, onDecided }: { venueId?: string;
       </div>
       <p className="text-sm text-slate-600">
         Check the club&apos;s GCash for each reference number and amount before you choose.
-        You have {CONFIRM_PAYMENT_MINUTES} minutes for each.
+        You have up to {CONFIRM_PAYMENT_HOURS} hours for each, and never past the booking&apos;s start.
+        A payment you have not answered is never cancelled; it shows as overdue.
       </p>
 
       <div role="status" aria-live="polite">

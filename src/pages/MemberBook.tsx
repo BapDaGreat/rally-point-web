@@ -43,7 +43,9 @@ import {
   bookingFeeBreakdown,
   CLUB_CLOSE_HOUR,
   CLUB_OPEN_HOUR,
-  CONFIRM_PAYMENT_MINUTES,
+  clubConfirmDeadline,
+  CONFIRM_PAYMENT_HOURS,
+  timeLeftLabel,
   DEFAULT_BOOKING_FEE,
   appHour,
   checkoutState,
@@ -222,7 +224,7 @@ function referenceProblem(reference: string, app: string, named: boolean) {
 function confirmDeadline(booking: Booking) {
   if (booking.confirm_by) return new Date(booking.confirm_by).getTime()
   const sentAt = booking.payment_submitted_at ? new Date(booking.payment_submitted_at).getTime() : Date.now()
-  return sentAt + CONFIRM_PAYMENT_MINUTES * 60000
+  return clubConfirmDeadline(sentAt, booking.start_at)
 }
 
 /** The status word a player sees for one of their bookings. */
@@ -377,18 +379,26 @@ function ConfirmCountdown({ endsAt }: { endsAt: number }) {
     )
   }
   const { minutes, seconds } = minutesAndSeconds(left)
+  // Up to 72 hours: an hour or more reads as days, hours and minutes; the last hour counts down.
+  const long = left >= 3600000
   return (
     <div className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-brand-900">
       <div className="flex items-center justify-between gap-3">
         <p className="inline-flex items-center gap-2 text-sm font-bold">
           <Hourglass size={18} aria-hidden /> Club checks within
         </p>
-        <p role="timer" aria-label={`${minutes} min ${seconds} sec left for the club to confirm`} className="text-2xl font-extrabold tabular-nums">
-          {minutes}:{String(seconds).padStart(2, '0')}
-        </p>
+        {long ? (
+          <p role="timer" aria-label={`${timeLeftLabel(left)} left for the club to confirm`} className="text-lg font-extrabold tabular-nums">
+            {timeLeftLabel(left)}
+          </p>
+        ) : (
+          <p role="timer" aria-label={`${minutes} min ${seconds} sec left for the club to confirm`} className="text-2xl font-extrabold tabular-nums">
+            {minutes}:{String(seconds).padStart(2, '0')}
+          </p>
+        )}
       </div>
       <p className="mt-2 text-sm">
-        The club has {CONFIRM_PAYMENT_MINUTES} minutes to check your payment. Your hours stay held while you wait.
+        The club has up to {CONFIRM_PAYMENT_HOURS} hours, and never past your court time, to check your payment. Your hours stay held while you wait.
       </p>
     </div>
   )
@@ -1234,7 +1244,7 @@ export function MemberBook() {
       const sent = await api.submitBookingPayment({ booking_id: pending.id, reference: cleaned })
       const waiting = { ...withLatest(pending, sent), payment_reference: sent.payment_reference ?? cleaned }
       // The club's time is counted on this phone from the reply, like the time to pay.
-      openWaiting(waiting, Date.now() + CONFIRM_PAYMENT_MINUTES * 60000)
+      openWaiting(waiting, clubConfirmDeadline(Date.now(), pending.start_at))
     } catch (e) {
       const message = e instanceof Error && e.message
         ? e.message

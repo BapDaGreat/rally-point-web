@@ -190,6 +190,7 @@ function AppRoutes() {
           <Route path="/superadmin/clubs" element={<SuperadminPage section="clubs" />} />
           <Route path="/superadmin/ledger" element={<SuperadminPage section="ledger" />} />
           <Route path="/superadmin/fees" element={<SuperadminPage section="fees" />} />
+          <Route path="/superadmin/bookings" element={<SuperadminPage section="bookings" />} />
           <Route path="/superadmin/requests" element={<SuperadminPage section="requests" />} />
           {/* Platform FAQs and contacts only; Help loads no club data for superadmins. */}
           <Route path="/superadmin/help" element={<HelpPage />} />

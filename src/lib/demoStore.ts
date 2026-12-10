@@ -19,6 +19,7 @@ import { chooseVenueId, demoClub } from './tenant'
 import { inquiryOperations } from './demo/inquiries'
 import { platformOperations } from './demo/platform'
 import { platformFeeOperations } from './demo/platformFees'
+import { manageBookingOperations } from './demo/manageBookings'
 import { hasOpenOwnerInvite, ownerOperations } from './demo/owners'
 import { demoCourtPhotos, demoVenueCover, photoOperations } from './demo/photos'
 import { clubProfileOperations, publicClubProfileFor } from './demo/clubProfile'
@@ -486,6 +487,7 @@ export const demoStore = {
   ...inquiryOperations,
   ...platformOperations,
   ...platformFeeOperations,
+  ...manageBookingOperations,
   ...ownerOperations,
   ...photoOperations,
   ...clubProfileOperations,
