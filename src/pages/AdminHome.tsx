@@ -427,6 +427,9 @@ function PlatformFees({ fees }: { fees: ClubFeeSummary }) {
             </h2>
             <p className="mt-1 text-heading-2 font-bold tabular-nums text-ink">{peso(fees.total)}</p>
             <p className="text-caption text-muted">Recorded on court bookings since you joined</p>
+            <Link to="/admin/platform-fee" className="text-link mt-1 inline-flex min-h-12 items-center">
+              Weekly bills and paying Brinely
+            </Link>
           </div>
         </div>
         <div className="sm:min-w-72">

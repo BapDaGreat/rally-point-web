@@ -21,6 +21,7 @@ import { AppHeader, AppShell, LoadingBlock, SignOutButton } from '../components/
 import { LoadingShapes, SkeletonBlock, SkeletonLine } from '../components/Skeleton'
 import { AttentionList, Section, SortableTable, StatCard, UpdatedStamp } from '../components/dashboard'
 import { PlatformAnalyticsView } from './SuperadminAnalytics'
+import { SuperadminFeeBills } from './SuperadminFeeBills'
 import type { PlatformAnalytics } from '../lib/analytics'
 import { api, summarizePlatform } from '../lib/api'
 import { DEFAULT_CLUB_SLUG } from '../lib/tenant'
@@ -40,7 +41,7 @@ import type {
 } from '../types'
 import { DEFAULT_BOOKING_FEE, fmtDate, fmtDateTime, fmtTime, peso } from '../types'
 
-export type SuperadminSection = 'overview' | 'analytics' | 'clubs' | 'ledger' | 'requests'
+export type SuperadminSection = 'overview' | 'analytics' | 'clubs' | 'ledger' | 'fees' | 'requests'
 
 type Notice = { tone: 'ok' | 'error'; text: string } | null
 
@@ -61,6 +62,7 @@ const sectionTitle: Record<SuperadminSection, string> = {
   analytics: 'Platform analytics',
   clubs: 'Clubs',
   ledger: 'Fee ledger',
+  fees: 'Fee bills',
   requests: 'Owner requests',
 }
 
@@ -185,6 +187,8 @@ export function SuperadminPage({ section = 'overview' }: { section?: SuperadminS
 
         {section === 'analytics' ? (
           <PlatformAnalyticsView key={refreshKey} />
+        ) : section === 'fees' ? (
+          <SuperadminFeeBills key={refreshKey} />
         ) : loading ? (
           section === 'overview' ? (
             <OverviewLoading />
@@ -1470,6 +1474,9 @@ function Ledger({
   return (
     <div className="enter-rise space-y-4">
       <RecordedNote />
+      <Link to="/superadmin/fees" className="text-link inline-flex min-h-12 items-center">
+        Weekly fee bills: approve payments, close or reopen weeks
+      </Link>
       <label className="block max-w-xs">
         <span className="label">Club</span>
         <select className="input min-h-12 w-full" value={clubFilter} onChange={(event) => onFilter(event.target.value)}>
