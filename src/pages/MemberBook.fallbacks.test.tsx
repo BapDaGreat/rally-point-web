@@ -177,7 +177,8 @@ describe('visitor log-in during booking', () => {
     await user.click(await screen.findByRole('button', { name: /^12:00 PM/ }))
     await user.click(screen.getByRole('button', { name: /^Continue/ }))
     const sheet = await screen.findByRole('dialog', { name: /Log in to book at Rally Point Davao/ })
-    expect(within(sheet).getByText(/^Court B · .+ · 12:00 PM–1:00 PM · Php 515\.00$/)).toBeInTheDocument()
+    // The location is named too (Davao Main), between the court and the day.
+    expect(within(sheet).getByText(/^Court B · Davao Main · .+ · 12:00 PM–1:00 PM · Php 515\.00$/)).toBeInTheDocument()
   })
 })
 
@@ -772,5 +773,27 @@ describe('where the court is on the booking screen', () => {
     const where = within(await screen.findByRole('region', { name: 'Location' }))
     expect(where.getByText('Davao Main')).toBeInTheDocument()
     expect(where.queryByRole('link', { name: /Get directions/ })).not.toBeInTheDocument()
+  })
+
+  it('names the location, with its address, on each row of Your bookings, and lets a long title wrap', async () => {
+    authState.user = memberUser
+    authState.activeClub = gensanClub
+    apiMock.listVenues.mockResolvedValue([
+      { ...venue, address: '12 Pioneer Ave', city: 'General Santos City', latitude: 6.116, longitude: 125.171 },
+      { ...venue, id: 'venue-two', name: 'Gensan Annex', address: null, city: null },
+    ])
+    apiMock.myBookings.mockResolvedValue([
+      { ...held, venue_id: venue.id },
+      { ...held, id: 'booking-2', venue_id: 'venue-two', status: 'confirmed', hold_expires_at: null },
+    ])
+    renderOwnClub()
+
+    const first = (await screen.findAllByText(/^Court B · /))[0]
+    expect(first).not.toHaveClass('truncate')
+    expect(first).toHaveClass('break-words')
+    const list = first.closest('section')!
+    expect(within(list).getByText('Gensan Main · 12 Pioneer Ave, General Santos City')).toBeInTheDocument()
+    // A location with no address shows its name alone.
+    expect(within(list).getByText('Gensan Annex')).toBeInTheDocument()
   })
 })

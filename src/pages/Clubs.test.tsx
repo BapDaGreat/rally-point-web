@@ -121,6 +121,8 @@ describe('Find a court', () => {
     const davaoLink = await screen.findByRole('link', { name: /Rally Point Davao/ })
     expect(davaoLink).toHaveAttribute('href', '/clubs/rally-point-davao')
     expect(davaoLink).toHaveTextContent('Davao City')
+    // The club's street address, when it has one, sits above the city.
+    expect(within(davaoLink).getByText('Lanang')).toBeInTheDocument()
     expect(davaoLink).toHaveTextContent('1 location')
     expect(davaoLink).toHaveTextContent('2 courts')
     // The members' price gets its own line, and "Php" never parts from the amount.
@@ -132,6 +134,7 @@ describe('Find a court', () => {
     const gensanLink = screen.getByRole('link', { name: /Rally Point Gensan/ })
     expect(gensanLink).toHaveTextContent('From Php 500.00 per hour')
     expect(gensanLink).not.toHaveTextContent('Members from')
+    expect(gensanLink).not.toHaveTextContent('null')
     expect(screen.getByText('2 clubs')).toBeInTheDocument()
 
     // A club appears under each of its locations' cities.
