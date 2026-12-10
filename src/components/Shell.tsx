@@ -6,10 +6,12 @@ import {
   Coins,
   Home,
   HelpCircle,
+  Landmark,
   LayoutDashboard,
   LogOut,
   PhoneCall,
   QrCode,
+  ReceiptText,
   Tv,
   Users,
 } from 'lucide-react'
@@ -42,6 +44,7 @@ type NavTab = { to: string; end?: boolean; label: string; icon: typeof Home; sid
 const adminTabs: NavTab[] = [
   { to: '/admin', end: true, label: 'Home', icon: LayoutDashboard },
   { to: '/admin/analytics', label: 'Analytics', icon: BarChart3, sideOnly: true },
+  { to: '/admin/platform-fee', label: 'Platform fee', icon: Landmark, sideOnly: true },
   { to: '/admin/ops', label: 'Floor', icon: Home },
   { to: '/admin/board', label: 'Schedule', icon: Tv },
   { to: '/admin/open', label: 'Open play', icon: Users },
@@ -84,6 +87,7 @@ const superadminTabs: NavTab[] = [
   { to: '/superadmin/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/superadmin/clubs', label: 'Clubs', icon: Building2 },
   { to: '/superadmin/ledger', label: 'Ledger', icon: Coins },
+  { to: '/superadmin/fees', label: 'Fee bills', icon: ReceiptText, sideOnly: true },
   { to: '/superadmin/requests', label: 'Requests', icon: PhoneCall },
   { to: '/superadmin/help', label: 'Help', icon: HelpCircle },
 ]
